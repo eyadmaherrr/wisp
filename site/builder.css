@@ -1,3 +1,6 @@
+/* The builder is a full-height workspace; no film grain over the canvas. */
+body.builder::before { display: none; }
+
 body.builder { height: 100vh; overflow: hidden; display: flex; flex-direction: column; font-size: 14px; }
 
 .bnav { display: flex; align-items: center; gap: 16px; height: 58px; padding: 0 16px; border-bottom: 1px solid var(--line);

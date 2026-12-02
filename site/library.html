@@ -9,28 +9,33 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <style>
-    .lib-head { padding: 56px 0 18px; }
-    .lib-head h1 { font-size: clamp(36px, 4.4vw, 54px); margin: 10px 0 12px; }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 30px; }
-    .filters button { font: inherit; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 99px; border: 1px solid var(--line);
-      background: var(--card); color: var(--muted); cursor: pointer; }
-    .filters button.on { background: var(--grad); color: #0a0b10; border-color: transparent; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; padding-bottom: 80px; }
-    .card { border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--card); display: flex; flex-direction: column; }
-    .card .preview { height: 230px; display: grid; place-items: center; position: relative;
-      background: radial-gradient(120% 80% at 70% 110%, #0c1630 0, transparent 60%), linear-gradient(170deg, #1b1936, #3d2f5f 55%, #8d5a6c 92%); }
-    .card .preview canvas { filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .35)); }
-    .card .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-    .card .cat { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--violet); }
-    .card h3 { margin: 0; font-size: 18px; }
-    .card p { margin: 0 0 12px; color: var(--muted); font-size: 14.5px; flex: 1; }
-    .card .row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); opacity: 0; transition: .25s; background: #1c2030;
-      border: 1px solid var(--line); padding: 10px 18px; border-radius: 99px; font-size: 14px; pointer-events: none; z-index: 200; }
+    .lib-head { padding: 72px 0 10px; display: grid; grid-template-columns: 220px 1fr; gap: 32px; position: relative; }
+    .lib-head .label { padding-top: 18px; }
+    .lib-head h1 { font-size: clamp(48px, 6.4vw, 92px); margin: 0 0 18px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 34px 0 26px; }
+    .filters button { font: 13px var(--mono); padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line2); background: none; color: var(--muted); cursor: pointer; transition: .15s; }
+    .filters button:hover { color: var(--text); border-color: rgba(255, 255, 255, .3); }
+    .filters button.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; padding: 0 0 110px; }
+    .card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; display: flex; flex-direction: column; transition: border-color .2s, transform .2s; }
+    .card:hover { border-color: var(--line2); transform: translateY(-2px); }
+    .card .preview { height: 230px; display: grid; place-items: center; position: relative; overflow: hidden; border-bottom: 1px solid var(--line);
+      background: radial-gradient(70% 80% at 82% 118%, rgba(255, 140, 110, .38), transparent 62%), radial-gradient(60% 70% at 10% -10%, rgba(102, 191, 255, .18), transparent 60%),
+        linear-gradient(180deg, #121a33, #241f45 60%, #3a2c55); }
+    .card .preview::after { content: attr(data-n); position: absolute; left: 14px; top: 12px; font: 11px var(--mono); color: rgba(255, 255, 255, .5); }
+    .card .preview canvas { filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .45)); }
+    .card .body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .card .cat { font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--blue); }
+    .card h3 { margin: 2px 0 4px; font-family: var(--display); font-weight: 700; font-size: 24px; letter-spacing: -.025em; line-height: 1.15; }
+    .card p { margin: 0 0 16px; color: var(--muted); font-size: 15px; flex: 1; }
+    .card .row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); opacity: 0; transition: .2s; background: var(--text); color: var(--bg);
+      padding: 11px 18px; border-radius: 10px; font: 13px var(--mono); pointer-events: none; z-index: 200; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (max-width: 960px) { .lib-head { grid-template-columns: 1fr; gap: 0; padding-top: 48px; } .cards { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -38,9 +43,9 @@
     <div class="wrap">
       <a class="brand" href="/"><span class="orb"></span>Wisp</a>
       <nav>
-        <a href="/#features">Features</a>
         <a class="on" href="/library">Library</a>
-        <a href="/builder">Widget builder</a>
+        <a href="/builder">Builder</a>
+        <a href="/docs/rainmeter">Rainmeter</a>
         <a href="/docs/skins">Docs</a>
         <a class="btn small primary" href="/download/WispSetup.exe" download>Download</a>
       </nav>
@@ -49,19 +54,23 @@
 
   <main class="wrap">
     <div class="lib-head">
-      <div class="kicker">Widget library</div>
-      <h1>Ready-made widgets.</h1>
-      <p class="sub" style="margin:0">Pick one and click <b>Add to Wisp</b>: your browser hands it to Wisp Hub, which asks you, and it's on your desktop a second later. Or open it in the builder and make it yours.</p>
-      <div class="filters" id="filters"></div>
+      <div class="label">The library</div>
+      <div>
+      <h1>Twenty widgets, <em>ready to go.</em></h1>
+      <p class="lede">Pick one and click <b>Add to Wisp</b>: your browser hands it to Wisp Hub, which asks you, and it's on your desktop a second later. Or open it in the builder and make it yours.</p>
+      </div>
     </div>
+    <div class="filters" id="filters"></div>
     <div class="cards" id="cards"></div>
   </main>
 
   <footer>
     <div class="wrap">
-      <a class="brand" href="/"><span class="orb"></span>Wisp</a>
-      <span>Needs Wisp 0.2 or newer. Weather widgets use the city you pick in Wisp Hub › Settings.</span>
-      <nav><a href="/library">Library</a><a href="/builder">Widget builder</a><a href="/docs/skins">Skin guide</a><a href="/docs/rainmeter">Rainmeter compatibility</a></nav>
+      <p class="big">wisp</p>
+      <div class="row">
+        <span>Needs Wisp 0.2 or newer. Weather widgets use the city you pick in Wisp Hub › Settings.</span>
+        <nav><a href="/library">Library</a><a href="/builder">Builder</a><a href="/docs/skins">Skin guide</a><a href="/docs/rainmeter">Rainmeter</a></nav>
+      </div>
     </div>
   </footer>
   <div class="toast" id="toast"></div>

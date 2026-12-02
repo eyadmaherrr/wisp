@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Wisp · Desktop widgets that weigh nothing</title>
-  <meta name="description" content="Wisp is a lightweight replacement for Rainmeter on Windows. Clocks, system meters and graphs on your desktop at around 0.4% CPU. Runs your Rainmeter skins, and has a widget builder in the browser. Free.">
-  <meta property="og:title" content="Wisp · Desktop widgets that weigh nothing">
-  <meta property="og:description" content="A modern, tiny Rainmeter replacement for Windows. Runs Rainmeter skins. Build your own widgets in the browser.">
+  <title>Wisp — desktop widgets for people who check Task Manager</title>
+  <meta name="description" content="Clocks, meters, weather and music on your Windows desktop at 0.37% of one CPU core for ten widgets, and nothing while you game. Runs Rainmeter skins. Free.">
+  <meta property="og:title" content="Wisp — desktop widgets for people who check Task Manager">
+  <meta property="og:description" content="A frugal Rainmeter replacement for Windows. Runs your Rainmeter skins. Build widgets in the browser.">
   <meta property="og:image" content="/images/hub.png">
   <meta name="theme-color" content="#07080c">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -20,10 +20,9 @@
     <div class="wrap">
       <a class="brand" href="/"><span class="orb"></span>Wisp</a>
       <nav>
-        <a href="#features">Features</a>
-        <a href="#rainmeter">Rainmeter</a>
         <a href="/library">Library</a>
-        <a href="/builder">Widget builder</a>
+        <a href="/builder">Builder</a>
+        <a href="/docs/rainmeter">Rainmeter</a>
         <a href="/docs/skins">Docs</a>
         <a class="btn small primary" href="/download/WispSetup.exe" download>Download</a>
       </nav>
@@ -31,128 +30,181 @@
   </header>
 
   <main>
-    <section class="hero" id="top">
+    <section class="hero">
+      <svg class="wisp" viewBox="0 0 1400 700" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="wg" x1="0" x2="1"><stop offset="0" stop-color="#66bfff"/><stop offset=".55" stop-color="#a68cff"/><stop offset="1" stop-color="#66bfff" stop-opacity="0"/></linearGradient></defs>
+        <path d="M-50 520 C 250 380, 420 640, 700 430 S 1150 180, 1450 300" fill="none" stroke="url(#wg)" stroke-width="70" stroke-linecap="round"/>
+        <path d="M-50 600 C 300 520, 520 700, 820 520 S 1200 360, 1450 420" fill="none" stroke="url(#wg)" stroke-width="34" stroke-linecap="round" opacity=".7"/>
+      </svg>
       <div class="wrap">
         <div>
-          <span class="eyebrow"><b>●</b> Free · Windows 10 and 11</span>
-          <h1>Desktop widgets that <span class="grad-text">weigh nothing.</span></h1>
-          <p class="lead">Wisp puts clocks, system meters and live graphs on your desktop for less CPU than your mouse cursor. It runs your Rainmeter skins too, and you can design new widgets right here in the browser.</p>
+          <div class="label" style="margin-bottom:22px">Wisp 0.2 · <b>free</b> · Windows 10 &amp; 11</div>
+          <h1>Widgets for people who check <em>Task Manager.</em></h1>
+          <p class="lead">Clocks, meters, weather and music on your desktop, from a program that uses 0.37% of one CPU core for ten widgets and nothing at all while you game. It runs your Rainmeter skins, too.</p>
           <div class="cta">
-            <a class="btn primary" href="/download/WispSetup.exe" download>Download Wisp <small>0.7 MB</small></a>
-            <a class="btn" href="/builder">Open the widget builder →</a>
+            <a class="btn primary" href="/download/WispSetup.exe" download>Download Wisp <small>0.8 MB</small></a>
+            <a class="btn" href="/library">Browse 20 widgets <span class="arrow">→</span></a>
           </div>
-          <p class="fine">Installs for you only, no admin needed. Uninstall any time from Settings › Apps.</p>
+          <p class="fine">No admin rights · uninstall any time from Settings › Apps</p>
         </div>
-        <div class="desk" id="desk" aria-label="Wisp widgets on a desktop">
-          <svg class="hills" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 170 C120 120 200 150 300 110 S480 60 560 120 S720 140 800 100 V300 H0Z" fill="#2a2148" opacity=".85"/>
-            <path d="M0 220 C140 170 260 210 380 170 S600 150 800 190 V300 H0Z" fill="#171431"/>
-            <path d="M0 260 C200 230 420 255 800 235 V300 H0Z" fill="#0d0c1f"/>
-          </svg>
-          <div class="taskbar"><i></i><i></i><i></i><i></i><i></i></div>
+        <div>
+          <div class="monitor">
+            <div class="desk" id="desk">
+              <svg class="ridge" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 150 C160 110 260 160 400 120 S640 50 760 110 S1000 140 1200 90 V300 H0Z" fill="#2a2246" opacity=".85"/>
+                <path d="M0 210 C200 170 360 220 540 180 S880 150 1200 200 V300 H0Z" fill="#17142e"/>
+                <path d="M0 262 C300 240 640 268 1200 246 V300 H0Z" fill="#0d0b1d"/>
+              </svg>
+              <div class="taskbar"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+          <div class="monitor-note"><span><b>Drag them.</b> Real Wisp skins, drawn live.</span><span>same renderer as the app</span></div>
         </div>
       </div>
     </section>
 
-    <section style="padding-top:30px">
-      <div class="wrap stats">
-        <div class="stat"><b class="grad-text">0.4%</b><span>CPU with ten widgets on screen</span></div>
-        <div class="stat"><b>~0%</b><span>when a window or game covers them</span></div>
-        <div class="stat"><b>15–25 MB</b><span>of memory, total</span></div>
-        <div class="stat"><b>0.7 MB</b><span>installer, nothing else to download</span></div>
+    <div class="ticker" aria-label="Measurements">
+      <div class="track" id="ticker">
+        <span>ten widgets · <b class="g">0.37 % of one core</b></span>
+        <span>behind a fullscreen game · <b class="g">0.05 %</b></span>
+        <span>screen locked · <b class="g">0 %</b></span>
+        <span>memory · <b>15–25 MB</b></span>
+        <span>installer · <b>0.8 MB</b></span>
+        <span>repaints · <b>changed pixels only</b></span>
+        <span>Rainmeter skins · <b>yes, unchanged</b></span>
+        <span>admin rights · <b>none</b></span>
       </div>
-    </section>
+    </div>
 
     <section id="features">
       <div class="wrap">
-        <div class="kicker">Why Wisp</div>
-        <h2>Built to stay out of your way.</h2>
-        <p class="sub">Rainmeter redraws every skin on a timer. Wisp only redraws the few pixels that actually changed, and stops completely when nobody can see your desktop.</p>
-        <div class="grid3">
-          <div class="feature"><div class="ic">⚡</div><h3>Redraws only what changes</h3><p>A ticking CPU number repaints a few hundred pixels, not the whole widget. Ten widgets cost about 0.4% of one core.</p></div>
-          <div class="feature"><div class="ic">⏸</div><h3>Pauses when hidden</h3><p>Behind a fullscreen game, video or maximized app, or with the screen locked, Wisp does no work at all. On-top widgets get out of the way of games.</p></div>
-          <div class="feature"><div class="ic">☁</div><h3>Runs Rainmeter skins</h3><p>Point Wisp at your Rainmeter Skins folder and switch skins on. Measures, meters, styles, variables, formulas and click actions all work.</p></div>
-          <div class="feature"><div class="ic">◎</div><h3>Wisp Hub</h3><p>One window to switch widgets on and off, pick skin variants, import .rmskin packages and watch exactly what Wisp costs.</p></div>
-          <div class="feature"><div class="ic">✎</div><h3>Skins you can read</h3><p>Wisp skins are short TOML files. Save the file and the widget updates instantly. Or skip the code and use the builder.</p></div>
-          <div class="feature"><div class="ic">♫</div><h3>Weather, music and more</h3><p>Live weather, now playing with controls, an audio visualizer, analog clocks, calendars, world clocks, countdowns and app launchers.</p></div>
+        <div class="sec-head">
+          <div>
+            <div class="label"><b>01</b> · how it stays light</div>
+            <h2>Watch it <em>not work.</em></h2>
+            <p class="lede">Most widget apps redraw everything on a timer. Wisp redraws only what changed, and stops when nobody's looking. These demos run the real logic.</p>
+          </div>
+        </div>
+        <div class="demos">
+          <article class="demo">
+            <div class="stage" id="demo-dirty"><div class="badge">repainted this second: <b id="dirty-pct">—</b></div></div>
+            <div class="copy">
+              <div class="label">dirty rectangles</div>
+              <h3>Repaints pixels, not widgets</h3>
+              <p>Pink boxes show what Wisp actually redraws each second. When CPU goes from 23% to 24%, that's two digits and a sliver of bar.</p>
+            </div>
+          </article>
+          <article class="demo">
+            <div class="stage" id="demo-cover"><div class="badge" id="cover-badge">Wisp: <b class="g">updating</b></div><div class="cover" id="cover"></div></div>
+            <div class="copy">
+              <div class="label">auto-pause</div>
+              <h3>Stops when it's covered</h3>
+              <p>Behind a game, a video or a maximised window, widgets freeze and cost nothing. Uncover them and they catch up instantly.</p>
+            </div>
+          </article>
+          <article class="demo">
+            <div class="stage"><div class="stack" id="demo-media"></div></div>
+            <div class="copy">
+              <div class="label">weather · music · visualizer</div>
+              <h3>More than CPU and RAM</h3>
+              <p>Now playing from Spotify or any browser, with controls. A spectrum that only moves when there's sound. Weather, calendars, analog clocks, launchers.</p>
+            </div>
+          </article>
+          <article class="demo">
+            <div class="stage">
+              <div class="rm-shot">
+<pre>[<span class="k">meterValueCPU</span>]
+Meter=<span class="s">String</span>
+MeasureName=<span class="s">measureCPU</span>
+X=<span class="s">200</span>
+Y=<span class="s">0r</span>
+Text=<span class="s">%1%</span></pre>
+                <span class="arrow">→</span>
+                <img src="/images/illustro-system.png" alt="illustro's System skin as drawn by Wisp" width="260" style="border-radius:8px">
+              </div>
+            </div>
+            <div class="copy">
+              <div class="label">rainmeter</div>
+              <h3>Your old skins, as they were</h3>
+              <p>Wisp reads your Rainmeter Skins folder directly. That's illustro's System skin, drawn by Wisp with Rainmeter closed. <a href="/docs/rainmeter">What's supported →</a></p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section style="padding-top:40px">
+      <div class="wrap split">
+        <div>
+          <div class="label"><b>02</b> · the numbers</div>
+          <h2>Measured, <em>not promised.</em></h2>
+          <p class="lede">Ten widgets on screen, eight of them Rainmeter skins, on a 150% display. Process CPU time over 30-second windows, from Windows' own counters.</p>
+        </div>
+        <div>
+          <div class="spec">
+            <div><span>CPU, ten widgets visible</span><i></i><b class="hot">0.37 % of one core</b></div>
+            <div><span>CPU, behind a fullscreen window</span><i></i><b class="hot">0.05 %</b></div>
+            <div><span>CPU, screen locked</span><i></i><b class="hot">0 %</b></div>
+            <div><span>Memory</span><i></i><b>15–25 MB</b></div>
+            <div><span>Installer</span><i></i><b>0.8 MB</b></div>
+            <div><span>Visualizer, music playing</span><i></i><b>≈ 1 %</b></div>
+            <div><span>Admin rights</span><i></i><b>none</b></div>
+          </div>
         </div>
       </div>
     </section>
 
     <section>
-      <div class="wrap builder-teaser">
-        <div class="split">
+      <div class="wrap">
+        <div class="sec-head">
           <div>
-            <div class="kicker">The widget builder</div>
-            <h2>Design a widget in your browser.</h2>
-            <p class="sub" style="margin-bottom:24px">Drag in text, bars, rings and graphs, watch them run with live data, then send the widget straight to your desktop with one click. No code, no files to move around.</p>
-            <ul class="checks">
-              <li><b>Live preview</b> with simulated CPU, memory, network and battery</li>
-              <li><b>20 ready-made widgets</b> in the <a href="/library">library</a>: clocks, weather, now playing, visualizers, calendars, launchers</li>
-              <li><b>Add to Wisp</b> in one click, or copy and download the skin file</li>
-            </ul>
-            <div class="cta"><a class="btn primary" href="/builder">Open the widget builder →</a><a class="btn" href="/library">Browse the library</a></div>
+            <div class="label"><b>03</b> · the builder</div>
+            <h2>Draw it. <em>Send it.</em></h2>
+            <p class="lede">Text, bars, rings, graphs, clock hands, calendars and visualizers, previewed with live data. One click hands the widget to Wisp Hub, which puts it on your desktop.</p>
           </div>
-          <div class="mock-builder" aria-hidden="true">
-            <div class="bar"><i></i><i></i><i></i></div>
-            <div class="body">
-              <div class="col"><div class="chip"></div><div class="chip"></div><div class="chip"></div><div class="chip"></div><div class="chip"></div></div>
-              <div class="stage" id="teaser-stage"></div>
-              <div class="col"><div class="chip" style="width:60%"></div><div class="chip"></div><div class="chip"></div><div class="chip" style="width:70%"></div><div class="chip"></div><div class="chip"></div></div>
-            </div>
-          </div>
+          <div class="cta"><a class="btn primary" href="/builder">Open the builder</a><a class="btn" href="/library">Start from the library <span class="arrow">→</span></a></div>
         </div>
+        <div class="drawing" id="drawing"></div>
       </div>
     </section>
 
-    <section id="rainmeter">
-      <div class="wrap split">
+    <section>
+      <div class="wrap split" style="align-items:center">
         <div>
-          <div class="kicker">Rainmeter compatible</div>
-          <h2>Bring your Rainmeter skins.</h2>
-          <p class="sub" style="margin-bottom:22px">Wisp reads skins straight from your Rainmeter Skins folder. Rainmeter doesn't need to be installed or running, and your files are never changed.</p>
-          <ul class="checks">
-            <li><b>Measures:</b> CPU, memory, disks, network, time, uptime, Calc formulas, battery, Recycle Bin, NowPlaying</li>
-            <li><b>Meters:</b> String, Bar, Image, Roundline, Histogram, Line, Shape, Button</li>
-            <li><b>Skin files:</b> variables, @Include, MeterStyles, relative positions, 9-slice backgrounds</li>
-            <li><b>Click actions:</b> open programs, folders and links, refresh, Recycle Bin</li>
-            <li><b>.rmskin packages</b> install from Wisp Hub</li>
-          </ul>
-          <a class="btn" href="/docs/rainmeter">See what's supported →</a>
+          <div class="label"><b>04</b> · Wisp Hub</div>
+          <h2>A control room <em>you rarely open.</em></h2>
+          <p class="lede">Left-click the tray icon. Switch widgets and Rainmeter skins on and off, pick variants, set your city for weather, import .rmskin files, and watch Wisp's CPU and memory as it runs. Close it and Wisp carries on alone.</p>
         </div>
-        <img class="shot" src="/images/hub.png" alt="Wisp Hub showing Wisp running with 10 widgets at 0.00% CPU" loading="lazy">
+        <div class="window"><img src="/images/hub.png" alt="Wisp Hub: Wisp is running, 0.00% CPU, 24 MB, 10 widgets on screen" loading="lazy"></div>
       </div>
     </section>
 
     <section id="install">
       <div class="wrap">
-        <div class="kicker">Get started</div>
-        <h2>Up and running in a minute.</h2>
-        <p class="sub">Wisp installs for your account only, with no admin prompt, and comes with a clock and a system ring widget to start.</p>
+        <div class="sec-head">
+          <div>
+            <div class="label"><b>05</b> · install</div>
+            <h2>Running in <em>a minute.</em></h2>
+          </div>
+          <div class="cta"><a class="btn primary" href="/download/WispSetup.exe" download>Download Wisp <small>0.8 MB</small></a></div>
+        </div>
         <div class="steps">
-          <div class="step"><h3>Download and run WispSetup.exe</h3><p>Choose whether Wisp starts with Windows. Your widgets appear as soon as it finishes.</p></div>
-          <div class="step"><h3>Open Wisp Hub</h3><p>Click the Wisp icon in the taskbar tray. Switch widgets on and off, or turn on your Rainmeter skins.</p></div>
-          <div class="step"><h3>Make it yours</h3><p>Drag widgets where you want them. Build new ones in the <a href="/builder">widget builder</a> and add them with one click.</p></div>
+          <div class="step"><span class="n">01</span><h3>Run WispSetup.exe</h3><p>Installs for your account only, with no admin prompt. Choose whether Wisp starts with Windows.</p></div>
+          <div class="step"><span class="n">02</span><h3>Open Wisp Hub</h3><p>Click the Wisp icon in the tray. Turn widgets on, switch on your Rainmeter skins, set your city.</p></div>
+          <div class="step"><span class="n">03</span><h3>Make it yours</h3><p>Drag widgets where you want them. Add more from the <a href="/library">library</a> or the <a href="/builder">builder</a>.</p></div>
         </div>
-        <div class="note">Wisp is new and not yet code-signed, so Windows SmartScreen may say it "protected your PC". Click <b>More info</b>, then <b>Run anyway</b>.</div>
-        <div class="cta" style="margin-top:30px">
-          <a class="btn primary" href="/download/WispSetup.exe" download>Download Wisp <small>0.7 MB</small></a>
-          <a class="btn" href="/docs/skins">Read the skin guide</a>
-        </div>
+        <p class="note">Wisp isn't code-signed yet, so Windows SmartScreen may say it "protected your PC". Choose More info, then Run anyway. Your skins are kept if you uninstall.</p>
       </div>
     </section>
   </main>
 
   <footer>
     <div class="wrap">
-      <a class="brand" href="/"><span class="orb"></span>Wisp</a>
-      <span>Lightweight desktop widgets for Windows.</span>
-      <nav>
-        <a href="/library">Library</a>
-        <a href="/builder">Widget builder</a>
-        <a href="/docs/skins">Skin guide</a>
-        <a href="/docs/rainmeter">Rainmeter compatibility</a>
-      </nav>
+      <p class="big">wisp</p>
+      <div class="row">
+        <span>Free desktop widgets for Windows 10 and 11.</span>
+        <nav><a href="/library">Library</a><a href="/builder">Builder</a><a href="/docs/skins">Skin guide</a><a href="/docs/rainmeter">Rainmeter</a></nav>
+      </div>
     </div>
   </footer>
 

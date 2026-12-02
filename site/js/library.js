@@ -14,6 +14,7 @@
     const { skin, widgets } = Wisp.readSkin(toml);
     const c = el('article', 'card');
     const pv = el('div', 'preview');
+    pv.dataset.n = 'No. ' + String(cards.length + 1).padStart(2, '0');
     const cv = document.createElement('canvas');
     pv.appendChild(cv);
     const body = el('div', 'body');
