@@ -1,0 +1,77 @@
+# World clocks - from the Wisp widget library
+[skin]
+name = "World clocks"
+width = 300
+height = 92
+radius = 16
+background = "#121420D1"
+
+[[widget]]
+type = "text"
+x = 16
+y = 12
+w = 84
+text = "London"
+size = 11
+color = "#FFFFFF90"
+align = "center"
+
+[[widget]]
+type = "text"
+x = 16
+y = 30
+w = 84
+text = "{utc+0:%H:%M}"
+size = 22
+weight = "semibold"
+align = "center"
+
+[[widget]]
+type = "text"
+x = 108
+y = 12
+w = 84
+text = "Dubai"
+size = 11
+color = "#FFFFFF90"
+align = "center"
+
+[[widget]]
+type = "text"
+x = 108
+y = 30
+w = 84
+text = "{utc+4:%H:%M}"
+size = 22
+weight = "semibold"
+align = "center"
+
+[[widget]]
+type = "text"
+x = 200
+y = 12
+w = 84
+text = "Tokyo"
+size = 11
+color = "#FFFFFF90"
+align = "center"
+
+[[widget]]
+type = "text"
+x = 200
+y = 30
+w = 84
+text = "{utc+9:%H:%M}"
+size = 22
+weight = "semibold"
+align = "center"
+
+[[widget]]
+type = "text"
+x = 16
+y = 64
+w = 268
+text = "{time:%A %#d %B} · local {time}"
+size = 11
+color = "#FFFFFF70"
+align = "center"

@@ -1,0 +1,37 @@
+# Volume - from the Wisp widget library
+[skin]
+name = "Volume"
+width = 120
+height = 120
+
+[[widget]]
+type = "ring"
+x = 10
+y = 10
+size = 100
+value = "volume"
+thickness = 6
+color = "#3DD68C"
+
+[[widget]]
+type = "text"
+x = 10
+y = 30
+w = 100
+h = 40
+text = "{volume}%"
+size = 22
+weight = "semibold"
+align = "center"
+valign = "middle"
+on_click = "volume:mute"
+
+[[widget]]
+type = "text"
+x = 10
+y = 66
+w = 100
+text = "{muted}"
+size = 11
+color = "#FF5F57"
+align = "center"

@@ -21,6 +21,8 @@ pub enum Kind {
     Battery(u8), // 0 percent, 1 AC line, 2 status
     Recycle { size: bool },
     Fixed(String),
+    /// NowPlaying plugin: 0 title, 1 artist, 2 album, 3 state, 4 progress, 5 position, 6 duration, 7 volume
+    NowPlaying(u8),
     Unsupported,
 }
 
@@ -226,6 +228,20 @@ impl Engine {
             },
             Kind::Recycle { size } => (if *size { g.recycle_size } else { g.recycle_count }, None, None),
             Kind::Fixed(s) => (s.parse().unwrap_or(0.0), Some(s.clone()), None),
+            Kind::NowPlaying(k) => {
+                let md = &g.media;
+                match k {
+                    0 => (0.0, Some(md.title.clone()), None),
+                    1 => (0.0, Some(md.artist.clone()), None),
+                    2 => (0.0, Some(md.album.clone()), None),
+                    // Rainmeter: 0 stopped, 1 playing, 2 paused
+                    3 => (match md.state { 2 => 1.0, 1 => 2.0, _ => 0.0 }, None, Some(2.0)),
+                    4 => (if md.duration > 0.0 { 100.0 * md.position / md.duration } else { 0.0 }, None, Some(100.0)),
+                    5 => (md.position, Some(crate::live::fmt_secs(md.position)), Some(md.duration.max(1.0))),
+                    6 => (md.duration, Some(crate::live::fmt_secs(md.duration)), None),
+                    _ => (g.volume, None, Some(100.0)),
+                }
+            }
             Kind::Unsupported => (0.0, Some(String::new()), None),
         }
     }

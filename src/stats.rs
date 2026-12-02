@@ -33,16 +33,37 @@ pub struct Vars {
     pub recycle_count: f64,
     pub recycle_size: f64,
     pub st: SYSTEMTIME,
+    /// UTC now, 100 ns ticks since 1601 (for world clocks).
+    pub utc_ticks: u64,
     /// Local time as seconds since 1601-01-01 (Rainmeter's Time measure value).
     pub timestamp: f64,
     pub time: String,
     pub date: String,
+    pub weather: Option<crate::live::WeatherData>,
+    pub weather_set: bool,
+    pub media: crate::live::MediaInfo,
+    pub volume: f64,
+    pub muted: bool,
 }
 
-const NUMERIC: &[&str] = &["cpu", "ram", "disk", "sec", "min", "hour", "netdown", "netup", "battery", "charging"];
-const TEXT: &[&str] = &["time", "date", "uptime"];
-/// Variables that change every second (force the fast poll rate).
-const FAST: &[&str] = &["cpu", "ram", "sec", "netdown", "netup"];
+const NUMERIC: &[&str] = &[
+    "cpu", "ram", "disk", "sec", "min", "hour", "clockh", "clockm", "netdown", "netup", "battery", "charging",
+    "volume", "muted", "temp", "feels", "humidity", "wind", "high", "low", "rain", "high2", "low2",
+    "playing", "progress", "position", "duration",
+];
+const TEXT: &[&str] = &[
+    "time", "date", "uptime", "weather", "weather_icon", "weather2", "weather_icon2", "day2", "place",
+    "title", "artist", "album", "position_text", "duration_text", "media_state",
+];
+/// Text variables that take an argument: {time:%A}, {utc+9:%H:%M}, {until:2027-01-01}, {diskfree:D}.
+const TEXT_PREFIX: &[&str] = &["time:", "utc", "until:", "diskfree:", "disktotal:"];
+/// Variables that can change every second (force the fast poll rate).
+const FAST: &[&str] = &["cpu", "ram", "sec", "clockm", "netdown", "netup", "volume", "muted", "playing", "progress",
+    "position", "position_text", "title", "artist", "album", "media_state"];
+const WEATHER: &[&str] = &["temp", "feels", "humidity", "wind", "high", "low", "rain", "high2", "low2",
+    "weather", "weather_icon", "weather2", "weather_icon2", "day2", "place"];
+const MEDIA: &[&str] = &["playing", "progress", "position", "duration", "title", "artist", "album",
+    "position_text", "duration_text", "media_state"];
 
 pub fn human_bytes(v: f64) -> String {
     let units = ["B", "KB", "MB", "GB", "TB"];
@@ -57,42 +78,120 @@ pub fn human_uptime(s: f64) -> String {
     if d > 0 { format!("{d}d {h}h") } else if h > 0 { format!("{h}h {m}m") } else { format!("{m}m") }
 }
 
+const WEEKDAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+fn drive_of(arg: &str) -> String { let d = arg.trim().trim_end_matches(['\\', ':']).to_uppercase(); format!("{d}:") }
+
 impl Vars {
-    pub fn is_numeric(n: &str) -> bool { NUMERIC.contains(&n) }
-    pub fn known(n: &str) -> bool { NUMERIC.contains(&n) || TEXT.contains(&n) }
-    pub fn is_fast(n: &str) -> bool { FAST.contains(&n) }
+    pub fn is_numeric(n: &str) -> bool { NUMERIC.contains(&n) || n.starts_with("disk:") }
+    pub fn known(n: &str) -> bool {
+        Self::is_numeric(n) || TEXT.contains(&n) || TEXT_PREFIX.iter().any(|p| n.starts_with(p))
+    }
+    pub fn is_fast(n: &str) -> bool { FAST.contains(&n) || n.starts_with("time:") || n.starts_with("utc") }
 
     pub fn needs_for(names: &[String]) -> Needs {
         let mut n = Needs::default();
         for v in names {
-            match v.as_str() {
+            let v = v.as_str();
+            match v {
                 "netdown" | "netup" => n.net = true,
                 "battery" | "charging" => n.battery = true,
+                "volume" | "muted" => n.volume = true,
                 _ => {}
+            }
+            if WEATHER.contains(&v) { n.weather = true; }
+            if MEDIA.contains(&v) { n.media = true; }
+            for p in ["disk:", "diskfree:", "disktotal:"] {
+                if let Some(d) = v.strip_prefix(p) { let d = drive_of(d); if !n.drives.contains(&d) { n.drives.push(d); } }
             }
         }
         n
     }
 
+    fn drive(&self, arg: &str) -> Option<(f64, f64)> { self.drives.get(&drive_of(arg)).copied() }
+
     pub fn num(&self, k: &str) -> Option<f64> {
+        if let Some(d) = k.strip_prefix("disk:") {
+            return self.drive(d).map(|(free, total)| if total > 0.0 { 100.0 * (total - free) / total } else { 0.0 });
+        }
+        let w = self.weather.as_ref();
+        let day = |i: usize| w.and_then(|w| w.days.get(i).cloned());
+        let m = &self.media;
         Some(match k {
             "cpu" => self.cpu, "ram" => self.ram as f64, "disk" => self.disk as f64,
             "sec" => self.st.wSecond as f64, "min" => self.st.wMinute as f64, "hour" => self.st.wHour as f64,
+            // Smooth values for analog clock hands: hours 0-12 and minutes 0-60, with fractions.
+            "clockh" => (self.st.wHour % 12) as f64 + self.st.wMinute as f64 / 60.0,
+            "clockm" => self.st.wMinute as f64 + self.st.wSecond as f64 / 60.0,
             "netdown" => self.net_in, "netup" => self.net_out,
             "battery" => self.battery.max(0.0), "charging" => self.charging as u8 as f64,
+            "volume" => self.volume, "muted" => self.muted as u8 as f64,
+            "temp" => w?.temp, "feels" => w?.feels, "humidity" => w?.humidity, "wind" => w?.wind,
+            "high" => day(0)?.high, "low" => day(0)?.low, "rain" => day(0)?.rain,
+            "high2" => day(1)?.high, "low2" => day(1)?.low,
+            "playing" => (m.state == 2) as u8 as f64,
+            "progress" => if m.duration > 0.0 { 100.0 * m.position / m.duration } else { 0.0 },
+            "position" => m.position, "duration" => m.duration,
             _ => return None,
         })
     }
 
     pub fn text(&self, k: &str) -> Option<String> {
+        if let Some(f) = k.strip_prefix("time:") { return Some(crate::rm::engine::strftime(f, &self.st)); }
+        if let Some(rest) = k.strip_prefix("utc") {
+            // {utc+5.5:%H:%M}, {utc-8:%I:%M %p}, {utc:%H:%M}
+            let (off, fmt) = rest.split_once(':').unwrap_or((rest, "%H:%M"));
+            let hours: f64 = if off.is_empty() { 0.0 } else { off.trim().parse().ok()? };
+            let ticks = self.utc_ticks as i64 + (hours * 3600.0 * 1e7) as i64;
+            let ft = FILETIME { dwLowDateTime: ticks as u32, dwHighDateTime: (ticks >> 32) as u32 };
+            let mut st = SYSTEMTIME::default();
+            unsafe { windows::Win32::System::Time::FileTimeToSystemTime(&ft, &mut st).ok()?; }
+            return Some(crate::rm::engine::strftime(fmt, &st));
+        }
+        if let Some(date) = k.strip_prefix("until:") {
+            let mut it = date.trim().split('-').map(|p| p.parse::<i64>().ok());
+            let (y, mo, d) = (it.next()??, it.next()??, it.next()??);
+            let today = crate::live::days_from_civil(self.st.wYear as i64, self.st.wMonth as i64, self.st.wDay as i64);
+            let n = crate::live::days_from_civil(y, mo, d) - today;
+            return Some(match n { 0 => "today".into(), 1 => "1 day".into(), -1 => "1 day ago".into(),
+                n if n > 0 => format!("{n} days"), n => format!("{} days ago", -n) });
+        }
+        if let Some(d) = k.strip_prefix("diskfree:") { return self.drive(d).map(|(f, _)| format!("{} free", human_bytes(f))); }
+        if let Some(d) = k.strip_prefix("disktotal:") { return self.drive(d).map(|(_, t)| human_bytes(t)); }
+        if let Some(d) = k.strip_prefix("disk:") { return self.num(&format!("disk:{d}")).map(|v| format!("{v:.0}")); }
+
+        let w = self.weather.as_ref();
+        let deg = |v: Option<f64>| v.map(|v| format!("{v:.0}°")).unwrap_or_else(|| "–".into());
+        let m = &self.media;
         match k {
             "time" => Some(self.time.clone()),
             "date" => Some(self.date.clone()),
             "uptime" => Some(human_uptime(self.uptime)),
             "netdown" | "netup" => self.num(k).map(|v| format!("{}/s", human_bytes(v))),
+            "temp" | "feels" | "high" | "low" | "high2" | "low2" => Some(deg(self.num(k))),
+            "wind" => Some(match w { Some(w) => format!("{:.0} {}", w.wind, if w.fahrenheit { "mph" } else { "km/h" }), None => "–".into() }),
+            "humidity" | "rain" => Some(self.num(k).map(|v| format!("{v:.0}%")).unwrap_or_else(|| "–".into())),
+            "weather" => Some(match w {
+                Some(w) => crate::live::weather_text(w.code).0.to_string(),
+                None if self.weather_set => "Loading weather…".into(),
+                None => "Set your location in Wisp Hub".into(),
+            }),
+            "weather_icon" => Some(w.map(|w| { let t = crate::live::weather_text(w.code); (if w.is_day { t.1 } else { t.2 }).to_string() }).unwrap_or_default()),
+            "weather2" => Some(w.and_then(|w| w.days.get(1)).map(|d| crate::live::weather_text(d.code).0.to_string()).unwrap_or_default()),
+            "weather_icon2" => Some(w.and_then(|w| w.days.get(1)).map(|d| crate::live::weather_text(d.code).1.to_string()).unwrap_or_default()),
+            "day2" => Some(w.and_then(|w| w.days.get(1)).map(|d| WEEKDAYS[(d.weekday % 7) as usize].to_string()).unwrap_or_default()),
+            "place" => Some(w.map(|w| w.place.clone()).unwrap_or_default()),
+            "title" => Some(if m.state == 0 { "Nothing playing".into() } else { m.title.clone() }),
+            "artist" => Some(m.artist.clone()),
+            "album" => Some(m.album.clone()),
+            "media_state" => Some(match m.state { 2 => "Playing", 1 => "Paused", _ => "" }.into()),
+            "position_text" => Some(crate::live::fmt_secs(m.position)),
+            "duration_text" => Some(crate::live::fmt_secs(m.duration)),
+            "muted" => Some(if self.muted { "Muted".into() } else { String::new() }),
             _ => self.num(k).map(|n| format!("{n:.0}")),
         }
     }
+
 }
 
 pub struct Sampler {
@@ -102,6 +201,7 @@ pub struct Sampler {
     disk_age: u32,
     recycle: (f64, f64),
     recycle_age: u32,
+    volume: crate::live::Volume,
 }
 
 fn ft(f: FILETIME) -> u64 { ((f.dwHighDateTime as u64) << 32) | f.dwLowDateTime as u64 }
@@ -141,7 +241,7 @@ fn net_octets() -> Option<(u64, u64)> {
 
 impl Sampler {
     pub fn new() -> Self {
-        Self { prev_cpu: None, prev_net: None, disk_cache: HashMap::new(), disk_age: u32::MAX, recycle: (0.0, 0.0), recycle_age: u32::MAX }
+        Self { prev_cpu: None, prev_net: None, disk_cache: HashMap::new(), disk_age: u32::MAX, recycle: (0.0, 0.0), recycle_age: u32::MAX, volume: crate::live::Volume::new() }
     }
 
     pub fn sample(&mut self, needs: &Needs) -> Vars {
@@ -222,6 +322,12 @@ impl Sampler {
             }
             (v.recycle_count, v.recycle_size) = self.recycle;
         }
+
+        if needs.volume { (v.volume, v.muted) = self.volume.get(); }
+        if needs.weather { v.weather = crate::live::weather(); v.weather_set = crate::live::weather_configured(); }
+        if needs.media { v.media = crate::live::media(); }
+        let uft = unsafe { GetSystemTimeAsFileTime() };
+        v.utc_ticks = ft(uft);
 
         let t = unsafe { GetLocalTime() };
         let mut f = FILETIME::default();

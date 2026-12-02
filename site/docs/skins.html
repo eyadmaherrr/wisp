@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skin guide · Wisp</title>
+  <meta name="description" content="How to write Wisp skins: the [skin] settings, every widget type, variables, click actions and examples.">
+  <meta name="theme-color" content="#07080c">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="/"><span class="orb"></span>Wisp</a>
+      <nav>
+        <a href="/#features">Features</a>
+        <a href="/library">Library</a>
+        <a href="/builder">Widget builder</a>
+        <a class="on" href="/docs/skins">Docs</a>
+        <a class="btn small primary" href="/download/WispSetup.exe" download>Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap docs">
+    <aside>
+      <div class="group">
+        <h4>Guides</h4>
+        <a class="on" href="/docs/skins">Skin guide</a>
+        <a href="/docs/rainmeter">Rainmeter compatibility</a>
+        <a href="/builder">Widget builder</a>
+        <a href="/library">Widget library</a>
+      </div>
+      <div class="group">
+        <h4>On this page</h4>
+        <a href="#basics">Basics</a>
+        <a href="#skin">[skin]</a>
+        <a href="#widgets">Widgets</a>
+        <a href="#variables">Variables</a>
+        <a href="#clicks">Click actions</a>
+        <a href="#example">Example</a>
+        <a href="#light">How it stays light</a>
+      </div>
+    </aside>
+
+    <article class="prose">
+      <h1>Skin guide</h1>
+      <p class="lead">A Wisp skin is a short text file that describes one widget. You can write it by hand, design it in the <a href="/builder">widget builder</a>, or start from the <a href="/library">widget library</a>.</p>
+
+      <h2 id="basics">Basics</h2>
+      <p>Skins are TOML files in <code>%USERPROFILE%\Wisp\skins\</code>. Each <code>.toml</code> file there is one widget. Save a file and Wisp reloads it within about a quarter of a second, with no restart. If a skin has a mistake, it's skipped and the reason appears in Wisp Hub under <b>Skin problems</b>.</p>
+      <p>In Wisp Hub, <b>Widgets › Open folder</b> takes you there, and <b>New widget</b> creates a starter skin and opens it in Notepad.</p>
+      <ul>
+        <li>Drag a widget to move it. Wisp remembers where you put it.</li>
+        <li>Coordinates and sizes are in pixels at 100% scaling. Wisp scales them for high-DPI screens.</li>
+        <li>Colors are <code>#RRGGBB</code> or <code>#RRGGBBAA</code>. The last pair is opacity, <code>00</code> clear to <code>FF</code> solid.</li>
+      </ul>
+
+      <h2 id="skin">[skin]</h2>
+      <p>Every skin starts with a <code>[skin]</code> section.</p>
+      <table>
+        <tr><th>Key</th><th>Default</th><th>Meaning</th></tr>
+        <tr><td><code>name</code></td><td>required</td><td>Unique name. Wisp remembers the widget's position by it.</td></tr>
+        <tr><td><code>width</code>, <code>height</code></td><td>required</td><td>Size of the widget.</td></tr>
+        <tr><td><code>x</code>, <code>y</code></td><td><code>80</code></td><td>Start position in screen pixels, until you drag it.</td></tr>
+        <tr><td><code>radius</code></td><td><code>0</code></td><td>Corner rounding of the background.</td></tr>
+        <tr><td><code>background</code></td><td><code>#00000000</code></td><td>Background color. Transparent by default.</td></tr>
+        <tr><td><code>layer</code></td><td><code>"desktop"</code></td><td><code>"desktop"</code> sits behind windows, <code>"top"</code> stays on top.</td></tr>
+        <tr><td><code>click_through</code></td><td><code>false</code></td><td>Clicks pass through to the desktop. You can't drag the widget then.</td></tr>
+      </table>
+
+      <h2 id="widgets">Widgets</h2>
+      <p>Each <code>[[widget]]</code> block draws one thing, in file order, so later ones are on top.</p>
+
+      <h3>text</h3>
+      <table>
+        <tr><th>Key</th><th>Default</th><th>Meaning</th></tr>
+        <tr><td><code>x</code>, <code>y</code></td><td>required</td><td>Top-left of the text box.</td></tr>
+        <tr><td><code>text</code></td><td>required</td><td>What to show. Put variables in braces: <code>"CPU {cpu}%  ·  {time}"</code>.</td></tr>
+        <tr><td><code>w</code>, <code>h</code></td><td>to the right edge, 1.7 × size</td><td>Size of the text box, used for alignment.</td></tr>
+        <tr><td><code>font</code></td><td><code>"Segoe UI"</code></td><td>Any installed font.</td></tr>
+        <tr><td><code>size</code></td><td><code>13</code></td><td>Font size in pixels.</td></tr>
+        <tr><td><code>weight</code></td><td><code>"normal"</code></td><td><code>light</code>, <code>normal</code>, <code>semibold</code> or <code>bold</code>.</td></tr>
+        <tr><td><code>color</code></td><td><code>#FFFFFF</code></td><td>Text color.</td></tr>
+        <tr><td><code>align</code>, <code>valign</code></td><td><code>left</code>, <code>top</code></td><td><code>left</code>/<code>center</code>/<code>right</code> and <code>top</code>/<code>middle</code> inside the box.</td></tr>
+        <tr><td><code>wrap</code></td><td><code>false</code></td><td>Wrap onto several lines inside <code>w</code> × <code>h</code> (notes, quotes).</td></tr>
+        <tr><td><code>on_click</code></td><td></td><td>See <a href="#clicks">click actions</a>.</td></tr>
+      </table>
+
+      <h3>bar</h3>
+      <p><code>x</code>, <code>y</code>, <code>w</code>, <code>h</code>, <code>value</code> (a number <a href="#variables">variable</a>), <code>max</code> (<code>100</code>), <code>color</code> (<code>#FFFFFF</code>), <code>track</code> (<code>#FFFFFF20</code>), <code>radius</code> (half the height, so fully round).</p>
+
+      <h3>ring</h3>
+      <p><code>x</code>, <code>y</code>, <code>size</code>, <code>value</code>, <code>max</code> (<code>100</code>), <code>thickness</code> (<code>6</code>), <code>color</code>, <code>track</code>. Fills clockwise from 12 o'clock. For a seconds ring use <code>value = "sec"</code> with <code>max = 60</code>.</p>
+
+      <h3>graph</h3>
+      <p><code>x</code>, <code>y</code>, <code>w</code>, <code>h</code>, <code>value</code>, <code>max</code> (<code>100</code>), <code>color</code> (the line), <code>fill</code> (optional area color), <code>thickness</code> (<code>1.5</code>). One sample per second, one point every 2 px of width. <code>max = 0</code> scales the graph to the highest value currently shown, which suits network speed.</p>
+
+      <h3>rect</h3>
+      <p><code>x</code>, <code>y</code>, <code>w</code>, <code>h</code>, <code>color</code> (<code>#FFFFFF20</code>), <code>radius</code> (<code>0</code>), <code>on_click</code>. Panels, dividers and buttons.</p>
+
+      <h3>image</h3>
+      <p><code>x</code>, <code>y</code>, <code>path</code>, <code>w</code>, <code>h</code> (the image's own size if left out), <code>opacity</code> (<code>1</code>), <code>on_click</code>.</p>
+      <p><code>path</code> can be a picture (PNG, JPG, BMP, GIF or ICO, relative to the skins folder) or a <b>program, shortcut or folder</b>, which shows its Windows icon. That's how app launchers are made:</p>
+      <pre><code>[[widget]]
+type = "image"
+x = 10
+y = 10
+w = 40
+h = 40
+path = 'C:\Windows\System32\notepad.exe'
+on_click = "notepad.exe"</code></pre>
+
+      <h3>hand</h3>
+      <p>A clock hand or gauge needle turning around the centre of a <code>size</code> × <code>size</code> box: <code>x</code>, <code>y</code>, <code>size</code>, <code>value</code>, <code>max</code> (<code>60</code>, one full turn), <code>length</code> (<code>0.8</code> of the radius), <code>tail</code> (<code>0.15</code>), <code>width</code> (<code>3</code>), <code>color</code>. For an analog clock use <code>clockh</code> with <code>max = 12</code>, <code>clockm</code> and <code>sec</code>.</p>
+
+      <h3>calendar</h3>
+      <p>This month as a grid with today highlighted: <code>x</code>, <code>y</code>, <code>w</code>, <code>h</code>, <code>font</code>, <code>size</code> (<code>12</code>), <code>color</code> (<code>#FFFFFFCC</code>), <code>today</code> (<code>#66BFFF</code>), <code>dim</code> (<code>#FFFFFF55</code>, weekday names and other months), <code>first_day</code> (<code>"monday"</code> or <code>"sunday"</code>).</p>
+
+      <h3>visualizer</h3>
+      <p>Spectrum bars that move with whatever your PC is playing: <code>x</code>, <code>y</code>, <code>w</code>, <code>h</code>, <code>bars</code> (<code>32</code>), <code>color</code>, <code>gap</code> (<code>2</code>), <code>radius</code> (<code>1</code>), <code>mirror</code> (<code>false</code>, grow from the middle). It animates about 25 times a second only while there is sound, and costs nothing when it's quiet.</p>
+
+      <h2 id="variables">Variables</h2>
+      <table>
+        <tr><th>Name</th><th>Value</th><th>Type</th></tr>
+        <tr><td><code>cpu</code></td><td>Total CPU use, 0–100</td><td>number</td></tr>
+        <tr><td><code>ram</code></td><td>Memory in use, 0–100</td><td>number</td></tr>
+        <tr><td><code>disk</code></td><td>C: drive used, 0–100 (refreshed about once a minute)</td><td>number</td></tr>
+        <tr><td><code>hour</code>, <code>min</code>, <code>sec</code></td><td>Current time parts</td><td>number</td></tr>
+        <tr><td><code>netdown</code>, <code>netup</code></td><td>Network speed in bytes per second. In text it shows as e.g. <code>1.2 MB/s</code>.</td><td>number</td></tr>
+        <tr><td><code>battery</code></td><td>Battery charge, 0–100 (0 on a PC without a battery)</td><td>number</td></tr>
+        <tr><td><code>charging</code></td><td>1 while plugged in, else 0</td><td>number</td></tr>
+        <tr><td><code>time</code></td><td><code>HH:MM</code></td><td>text</td></tr>
+        <tr><td><code>date</code></td><td>e.g. <code>Wed 2 Dec</code></td><td>text</td></tr>
+        <tr><td><code>uptime</code></td><td>Time since Windows started, e.g. <code>3d 4h</code></td><td>text</td></tr>
+        <tr><td><code>clockh</code>, <code>clockm</code></td><td>Smooth hour (0–12) and minute values for analog hands</td><td>number</td></tr>
+        <tr><td><code>disk:D</code></td><td>Any drive's used space, 0–100</td><td>number</td></tr>
+        <tr><td><code>diskfree:D</code>, <code>disktotal:D</code></td><td>e.g. <code>99.4 GB free</code></td><td>text</td></tr>
+        <tr><td><code>volume</code>, <code>muted</code></td><td>System volume 0–100, and 1 while muted (text: <code>Muted</code>)</td><td>number</td></tr>
+      </table>
+
+      <h3>Weather</h3>
+      <p>Pick your city in <b>Wisp Hub › Settings › Weather</b>. Forecasts come from <a href="https://open-meteo.com">Open-Meteo</a> every 15 minutes; only the location is sent.</p>
+      <table>
+        <tr><th>Name</th><th>Value</th></tr>
+        <tr><td><code>weather_icon</code>, <code>weather</code></td><td>⛅ and <code>Partly cloudy</code></td></tr>
+        <tr><td><code>temp</code>, <code>feels</code>, <code>high</code>, <code>low</code></td><td>Numbers, shown as <code>21°</code> in text</td></tr>
+        <tr><td><code>humidity</code>, <code>rain</code>, <code>wind</code></td><td>Humidity %, today's rain chance %, wind speed</td></tr>
+        <tr><td><code>place</code></td><td>The city you picked</td></tr>
+        <tr><td><code>day2</code>, <code>weather_icon2</code>, <code>weather2</code>, <code>high2</code>, <code>low2</code></td><td>Tomorrow</td></tr>
+      </table>
+
+      <h3>Now playing</h3>
+      <p>Whatever Windows shows in its media controls: Spotify, browsers, YouTube, players.</p>
+      <table>
+        <tr><th>Name</th><th>Value</th></tr>
+        <tr><td><code>title</code>, <code>artist</code>, <code>album</code></td><td>Text. <code>title</code> says <code>Nothing playing</code> when nothing is.</td></tr>
+        <tr><td><code>media_state</code></td><td><code>Playing</code> or <code>Paused</code></td></tr>
+        <tr><td><code>position_text</code>, <code>duration_text</code></td><td><code>1:23</code> and <code>3:45</code></td></tr>
+        <tr><td><code>progress</code>, <code>playing</code></td><td>0–100 for a progress bar, and 1 while playing</td></tr>
+      </table>
+
+      <h3>Formats</h3>
+      <table>
+        <tr><th>Write</th><th>Shows</th></tr>
+        <tr><td><code>{time:%A, %#d %B}</code></td><td>Any date/time format, e.g. <code>Wednesday, 2 December</code>. Codes: <code>%H %M %S %I %p %A %a %B %b %d %m %Y %j</code>; <code>%#</code> drops leading zeros.</td></tr>
+        <tr><td><code>{utc+9:%H:%M}</code></td><td>The time in another zone (<code>utc-5</code>, <code>utc+5.5</code>…)</td></tr>
+        <tr><td><code>{until:2027-01-01}</code></td><td>A countdown: <code>30 days</code>, <code>today</code>, <code>2 days ago</code></td></tr>
+      </table>
+      <p>Numbers work in bars, rings, graphs, hands and text. Network, battery, weather, media and volume are only read while a skin uses them.</p>
+
+      <h2 id="clicks">Click actions</h2>
+      <p><code>on_click</code> runs when the widget is clicked. Dragging still moves the widget. It takes a program, file, folder or web address:</p>
+      <pre><code>on_click = "taskmgr.exe"
+on_click = "https://example.com"
+on_click = 'C:\Users\Me\Documents'</code></pre>
+      <p>Wisp's own controls: <code>media:playpause</code>, <code>media:next</code>, <code>media:previous</code>, <code>volume:mute</code>, <code>volume:up</code>, <code>volume:down</code>.</p>
+      <p>Rainmeter's bracket syntax works too: <code>on_click = '["C:\Tools\app.exe" -arg][!Refresh]'</code>.</p>
+      <div class="callout warn">When you add a widget from a website with <b>Add to Wisp</b>, Wisp Hub lists every program or link it would open and asks whether to keep them. Media and volume controls are always allowed.</div>
+
+      <h2 id="example">Example</h2>
+      <p>A small always-on-top pill with the time and CPU. <a href="/builder">Open the builder</a> and choose <b>Import</b> to edit it visually.</p>
+      <pre><code>[skin]
+name = "Mini"
+width = 140
+height = 44
+radius = 12
+background = "#000000A0"
+layer = "top"
+
+[[widget]]
+type = "text"
+x = 0
+y = 0
+w = 140
+h = 44
+text = "{time}  ·  {cpu}%"
+size = 15
+weight = "semibold"
+align = "center"
+valign = "middle"</code></pre>
+
+      <h2 id="light">How it stays light</h2>
+      <ul>
+        <li>A widget is redrawn only when something it shows changes, and then only the changed area is repainted.</li>
+        <li>All skins share one sample of system data per second, however many there are.</li>
+        <li>If no skin shows per-second data, Wisp wakes only every 10 seconds.</li>
+        <li>Widgets behind a fullscreen app, game or video stop updating until you can see them. On-top widgets hide during games and presentations. While the screen is locked, nothing runs.</li>
+        <li>Watching skin files for changes uses a Windows signal, so it costs nothing.</li>
+      </ul>
+      <div class="callout ok">Measured with ten widgets on a 150% screen: about 0.37% of one CPU core with everything visible, about 0.05% while covered, 15–25 MB of memory.</div>
+    </article>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="/"><span class="orb"></span>Wisp</a>
+      <span>Lightweight desktop widgets for Windows.</span>
+      <nav><a href="/library">Library</a><a href="/builder">Widget builder</a><a href="/docs/skins">Skin guide</a><a href="/docs/rainmeter">Rainmeter compatibility</a></nav>
+    </div>
+  </footer>
+</body>
+</html>

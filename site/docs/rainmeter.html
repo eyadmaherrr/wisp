@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rainmeter compatibility · Wisp</title>
+  <meta name="description" content="How Wisp runs Rainmeter skins: turning them on, .rmskin packages, and exactly which measures, meters and options are supported.">
+  <meta name="theme-color" content="#07080c">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="/"><span class="orb"></span>Wisp</a>
+      <nav>
+        <a href="/#features">Features</a>
+        <a href="/library">Library</a>
+        <a href="/builder">Widget builder</a>
+        <a class="on" href="/docs/skins">Docs</a>
+        <a class="btn small primary" href="/download/WispSetup.exe" download>Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap docs">
+    <aside>
+      <div class="group">
+        <h4>Guides</h4>
+        <a href="/docs/skins">Skin guide</a>
+        <a class="on" href="/docs/rainmeter">Rainmeter compatibility</a>
+        <a href="/builder">Widget builder</a>
+      </div>
+      <div class="group">
+        <h4>On this page</h4>
+        <a href="#start">Turning skins on</a>
+        <a href="#rmskin">.rmskin packages</a>
+        <a href="#works">What works</a>
+        <a href="#not-yet">Not supported yet</a>
+        <a href="#differences">Differences</a>
+      </div>
+    </aside>
+
+    <article class="prose">
+      <h1>Rainmeter compatibility</h1>
+      <p class="lead">Wisp runs Rainmeter <code>.ini</code> skins straight from your Rainmeter Skins folder. Rainmeter doesn't need to be installed or running, and Wisp never changes your skin files.</p>
+
+      <h2 id="start">Turning skins on</h2>
+      <p>Open <b>Wisp Hub › Rainmeter</b>. Every suite is listed with its skins. Flip a switch to show a skin on your desktop. Skins with several variants (like illustro's <i>1 Disk</i> and <i>2 Disks</i>) show a picker, and as in Rainmeter only one variant per folder runs at a time.</p>
+      <p>You can do the same from the tray: right-click the Wisp icon › <b>Rainmeter skins</b>.</p>
+      <p>Wisp finds the Skins folder the way Rainmeter does: the <code>SkinPath</code> in <code>%APPDATA%\Rainmeter\Rainmeter.ini</code>, else <code>Documents\Rainmeter\Skins</code>. Choose another folder with <b>Change folder…</b> in Wisp Hub.</p>
+      <p>Skins open where Rainmeter last had them, formulas like <code>(#SCREENAREAWIDTH#-200)</code> included. Once you drag one, Wisp remembers your position instead. Editing a skin's <code>.ini</code> reloads it automatically.</p>
+      <div class="callout">Anything a skin uses that Wisp can't do yet is listed in Wisp Hub under <b>Skin problems</b>. The rest of that skin still loads.</div>
+
+      <h2 id="rmskin">.rmskin packages</h2>
+      <p>In Wisp Hub, choose <b>Rainmeter › Import .rmskin…</b>. Wisp shows the package's name, author and skins, installs them into your Skins folder, and turns the first skin of each suite on. Packages that include plugins (DLLs) install fine, but Wisp doesn't run plugins, so the parts that need them stay empty.</p>
+
+      <h2 id="works">What works</h2>
+      <h3>Skin files</h3>
+      <p>UTF-16 and UTF-8 files, <code>[Variables]</code>, nested <code>#Variables#</code>, <code>@Include</code>, <code>MeterStyle</code> (several, separated by <code>|</code>), <code>#@#</code>, <code>#CURRENTPATH#</code>, <code>#SKINSPATH#</code>, <code>#CRLF#</code>, <code>#SCREENAREAWIDTH#</code> and the other screen and path variables, formulas in parentheses, relative positions <code>10r</code> / <code>10R</code>, and section variables <code>[M]</code>, <code>[&amp;M]</code>, <code>[M:]</code>, <code>[M:2]</code>, <code>[M:%]</code>.</p>
+
+      <h3>[Rainmeter] section</h3>
+      <p><code>Update</code> (1 second or slower), <code>Background</code> with <code>BackgroundMode</code> 0, 2 and 3 and <code>BackgroundMargins</code>, <code>SolidColor</code>, <code>SkinWidth</code>/<code>SkinHeight</code>, skin-wide mouse actions. <code>AlwaysOnTop</code> and <code>ClickThrough</code> from Rainmeter.ini are honoured.</p>
+
+      <h3>Measures</h3>
+      <table>
+        <tr><th>Measure</th><th>Notes</th></tr>
+        <tr><td>CPU</td><td>Total CPU. <code>Processor=1</code>… shows the total too.</td></tr>
+        <tr><td>PhysicalMemory, Memory, SwapMemory</td><td><code>Total=1</code> supported.</td></tr>
+        <tr><td>FreeDiskSpace</td><td>Any drive, <code>Total</code>, <code>InvertMeasure</code> for used space.</td></tr>
+        <tr><td>NetIn, NetOut, NetTotal</td><td>With or without <code>NetInSpeed</code> (auto-scales without it).</td></tr>
+        <tr><td>Time</td><td>strftime <code>Format</code> codes, including <code>%#</code> no-padding.</td></tr>
+        <tr><td>Uptime</td><td>Rainmeter's <code>%4!i!d %3!i!:%2!02i!</code> style formats.</td></tr>
+        <tr><td>Calc</td><td>Full formula language: <code>+ - * / % ^</code>, comparisons, <code>? :</code>, <code>&amp;&amp;</code>/<code>||</code>, abs, round, min, max, clamp, sin, cos, atan2, sqrt, PI…</td></tr>
+        <tr><td>String, Loop</td><td></td></tr>
+        <tr><td>RecycleManager</td><td>Count and size; OpenBin and EmptyBin commands.</td></tr>
+        <tr><td>PowerPlugin</td><td>Percent, ACLine, Status.</td></tr>
+        <tr><td>UsageMonitor, SysInfo</td><td>CPU; computer and user name.</td></tr>
+        <tr><td>NowPlaying</td><td>Title, artist, album, state, progress, position, duration, volume, and the PlayPause/Next/Previous commands, from any player Windows' media controls see (any <code>PlayerName</code>).</td></tr>
+      </table>
+      <p>Measure options: <code>UpdateDivider</code>, <code>MinValue</code>/<code>MaxValue</code>, <code>InvertMeasure</code>, <code>Substitute</code>, <code>Disabled</code>.</p>
+
+      <h3>Meters</h3>
+      <table>
+        <tr><th>Meter</th><th>Notes</th></tr>
+        <tr><td>String</td><td>Fonts, size, bold/italic, alignment incl. vertical, <code>StringCase</code>, shadow and border effects, <code>ClipString</code> with wrapping, <code>%1</code>…<code>%9</code>, <code>NumOfDecimals</code>, <code>AutoScale</code>, <code>Percentual</code>, <code>Scale</code>, <code>Prefix</code>/<code>Postfix</code>.</td></tr>
+        <tr><td>Bar</td><td>Horizontal and vertical, <code>Flip</code>.</td></tr>
+        <tr><td>Image</td><td><code>ImageName</code>, <code>ImagePath</code>, <code>ImageAlpha</code>, <code>ImageCrop</code>, <code>ScaleMargins</code>, <code>SolidColor</code>.</td></tr>
+        <tr><td>Roundline</td><td>Solid arcs and clock hands.</td></tr>
+        <tr><td>Histogram, Line</td><td>Several lines, <code>AutoScale</code>, <code>Flip</code>.</td></tr>
+        <tr><td>Shape</td><td>Rectangle (with rounded corners), Ellipse, Line, with Fill and Stroke.</td></tr>
+        <tr><td>Button</td><td><code>ButtonImage</code>, <code>ButtonCommand</code>.</td></tr>
+      </table>
+      <p><code>SolidColor</code> backgrounds and <code>Hidden</code> work on any meter.</p>
+
+      <h3>Mouse actions</h3>
+      <p><code>LeftMouseUpAction</code> / <code>RightMouseUpAction</code> (and the MouseDown forms) with <code>["program" args]</code>, <code>["C:\"]</code>, <code>[https://…]</code>, <code>[!Refresh]</code>, <code>[!Execute …]</code> and <code>[!CommandMeasure &lt;RecycleManager&gt; "OpenBin" / "EmptyBin" / "EmptyBinSilent"]</code>. "EmptyBin" shows Windows' own confirmation. Dragging a clickable meter still moves the skin.</p>
+
+      <h2 id="not-yet">Not supported yet</h2>
+      <ul>
+        <li><b>Lua scripts</b> (<code>Measure=Script</code>) and <b>third-party plugins</b> (WebParser, InputText, AudioLevel…). For weather and visualizers, use Wisp's own weather values and <code>visualizer</code> widget, from the <a href="/library">library</a>. These measures show empty text, and a <code>Substitute</code> like <code>"":"N/A"</code> still applies.</li>
+        <li><b>IfCondition / IfAbove / IfBelow / IfMatch</b> actions.</li>
+        <li>Most other bangs: <code>!SetVariable</code>, <code>!ShowMeter</code>, <code>!HideMeter</code>, <code>!UpdateMeter</code>, <code>!SetOption</code>, <code>!ToggleConfig</code>, <code>!WriteKeyValue</code>… They're logged when clicked.</li>
+        <li>Rotator and Bitmap meters, <code>BarImage</code>, <code>InlineSetting</code>, <code>Angle</code>, <code>ToolTipText</code>, <code>RegExpSubstitute</code>, <code>DynamicWindowSize</code>, mouse-over actions, Shape <code>Path</code>/<code>Arc</code>/<code>Curve</code>/<code>Combine</code>.</li>
+        <li><code>Update</code> faster than 1000 ms runs once per second.</li>
+      </ul>
+
+      <h2 id="differences">Differences you may notice</h2>
+      <ul>
+        <li>Skins are scaled for high-DPI screens (Rainmeter draws them at raw pixel size), so they look the same size as on a 100% screen.</li>
+        <li>Text is drawn with DirectWrite, so it can be a pixel or two wider or narrower than in Rainmeter.</li>
+        <li>A String meter without <code>W</code> keeps the size it had when the skin loaded for layout; the text itself can still grow (a clock, say) and is drawn in full.</li>
+      </ul>
+    </article>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="/"><span class="orb"></span>Wisp</a>
+      <span>Lightweight desktop widgets for Windows.</span>
+      <nav><a href="/library">Library</a><a href="/builder">Widget builder</a><a href="/docs/skins">Skin guide</a><a href="/docs/rainmeter">Rainmeter compatibility</a></nav>
+    </div>
+  </footer>
+</body>
+</html>

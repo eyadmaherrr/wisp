@@ -1,0 +1,26 @@
+# Audio visualizer - from the Wisp widget library
+[skin]
+name = "Visualizer"
+width = 360
+height = 110
+
+[[widget]]
+type = "visualizer"
+x = 0
+y = 0
+w = 360
+h = 80
+bars = 48
+color = "#66BFFFDD"
+gap = 2
+radius = 2
+
+[[widget]]
+type = "text"
+x = 0
+y = 86
+w = 360
+text = "{title} — {artist}"
+size = 12
+color = "#FFFFFFB0"
+align = "center"

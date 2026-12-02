@@ -20,6 +20,17 @@ fn d_thick() -> f32 { 6.0 }
 fn d_line() -> f32 { 1.5 }
 fn d_one() -> f32 { 1.0 }
 fn d_80() -> i32 { 80 }
+fn d_60() -> f32 { 60.0 }
+fn d_len() -> f32 { 0.8 }
+fn d_tail() -> f32 { 0.15 }
+fn d_hand() -> f32 { 3.0 }
+fn d_cal() -> f32 { 12.0 }
+fn d_calc() -> String { "#FFFFFFCC".into() }
+fn d_blue() -> String { "#66BFFF".into() }
+fn d_dim() -> String { "#FFFFFF55".into() }
+fn d_monday() -> String { "monday".into() }
+fn d_bars() -> usize { 32 }
+fn d_gap() -> f32 { 2.0 }
 
 #[derive(Deserialize, Debug)]
 pub struct SkinFile {
@@ -62,6 +73,7 @@ pub enum Widget {
         #[serde(default = "d_white")] color: String,
         #[serde(default = "d_align")] align: String,
         #[serde(default = "d_valign")] valign: String,
+        #[serde(default)] wrap: bool,
         on_click: Option<String>,
     },
     Bar {
@@ -97,6 +109,33 @@ pub enum Widget {
         #[serde(default = "d_one")] opacity: f32,
         on_click: Option<String>,
     },
+    /// An analog clock hand (or any needle) turning around the centre of a size×size box.
+    Hand {
+        x: f32, y: f32, size: f32,
+        value: String,
+        #[serde(default = "d_60")] max: f32,
+        #[serde(default = "d_len")] length: f32,
+        #[serde(default = "d_tail")] tail: f32,
+        #[serde(default = "d_hand")] width: f32,
+        #[serde(default = "d_white")] color: String,
+    },
+    Calendar {
+        x: f32, y: f32, w: f32, h: f32,
+        #[serde(default = "d_font")] font: String,
+        #[serde(default = "d_cal")] size: f32,
+        #[serde(default = "d_calc")] color: String,
+        #[serde(default = "d_blue")] today: String,
+        #[serde(default = "d_dim")] dim: String,
+        #[serde(default = "d_monday")] first_day: String,
+    },
+    Visualizer {
+        x: f32, y: f32, w: f32, h: f32,
+        #[serde(default = "d_bars")] bars: usize,
+        #[serde(default = "d_blue")] color: String,
+        #[serde(default = "d_gap")] gap: f32,
+        #[serde(default = "d_one")] radius: f32,
+        #[serde(default)] mirror: bool,
+    },
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy)]
@@ -111,6 +150,38 @@ pub fn parse_color(s: &str) -> Option<Color> {
         6 => Some(Color::rgba(v(0)?, v(2)?, v(4)?, 1.0)),
         8 => Some(Color::rgba(v(0)?, v(2)?, v(4)?, v(6)?)),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every bundled skin parses and validates.
+    #[test]
+    fn bundled_skins() {
+        for s in [include_str!("../skins/clock.toml"), include_str!("../skins/rings.toml")] {
+            toml::from_str::<SkinFile>(s).unwrap().validate().unwrap();
+        }
+    }
+
+    /// WISP_CHECK_DIR=<folder> checks every .toml in it (used to test the website's widget builder output).
+    #[test]
+    fn external_skins() {
+        let Ok(dir) = std::env::var("WISP_CHECK_DIR") else { return };
+        let mut n = 0;
+        for e in std::fs::read_dir(&dir).unwrap().flatten() {
+            let p = e.path();
+            if p.extension().is_none_or(|x| x != "toml") { continue; }
+            let text = std::fs::read_to_string(&p).unwrap();
+            let f: SkinFile = toml::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
+            f.validate().unwrap_or_else(|e| panic!("{}: {e}", p.display()));
+            let def = f.into_def(std::path::Path::new(&dir));
+            assert!(def.width > 0.0 && !def.items.is_empty(), "{}", p.display());
+            n += 1;
+        }
+        assert!(n > 0, "no .toml files in {dir}");
+        println!("checked {n} skins");
     }
 }
 
@@ -154,6 +225,15 @@ impl SkinFile {
                     var(value, &n)?; col(color, &n)?;
                     if let Some(f) = fill { col(f, &n)?; }
                 }
+                Widget::Hand { value, color, .. } => { var(value, &n)?; col(color, &n)?; }
+                Widget::Calendar { color, today, dim, first_day, .. } => {
+                    col(color, &n)?; col(today, &n)?; col(dim, &n)?;
+                    if first_day != "monday" && first_day != "sunday" { return Err(format!("{n}: first_day must be monday or sunday")); }
+                }
+                Widget::Visualizer { color, bars, .. } => {
+                    col(color, &n)?;
+                    if *bars == 0 || *bars > 128 { return Err(format!("{n}: bars must be 1 to 128")); }
+                }
                 Widget::Image { .. } => {}
             }
         }
@@ -175,7 +255,9 @@ impl SkinFile {
                         }
                     }
                 }
-                Widget::Bar { value, .. } | Widget::Ring { value, .. } | Widget::Graph { value, .. } => add(value),
+                Widget::Bar { value, .. } | Widget::Ring { value, .. } | Widget::Graph { value, .. } | Widget::Hand { value, .. } => add(value),
+                // The calendar changes when the date does.
+                Widget::Calendar { .. } => add("date"),
                 _ => {}
             }
         }
@@ -187,7 +269,8 @@ impl SkinFile {
         let used = self.used_vars();
         let has_graph = self.widgets.iter().any(|w| matches!(w, Widget::Graph { .. }));
         let fast = has_graph || used.iter().any(|u| Vars::is_fast(u));
-        let needs = Vars::needs_for(&used);
+        let mut needs = Vars::needs_for(&used);
+        needs.visualizer = self.widgets.iter().any(|w| matches!(w, Widget::Visualizer { .. }));
         let m = self.skin;
         let c = |s: &str| parse_color(s).unwrap_or(Color::rgba(1.0, 0.0, 1.0, 1.0));
         let val = |n: &str, max: f32| Val { name: n.to_string(), max: if max > 0.0 { Some(max) } else { None }, autoscale: max <= 0.0 };
@@ -201,7 +284,7 @@ impl SkinFile {
                     if let Some(a) = on_click { hits.push(Hit { r, left: Some(a), right: None }); }
                     items.push(Item::Rect { r, color: c(&color), radius, stroke: None });
                 }
-                Widget::Text { x, y, w, h, text, font, size, weight, color, align, valign, on_click } => {
+                Widget::Text { x, y, w, h, text, font, size, weight, color, align, valign, wrap, on_click } => {
                     let ww = if w > 0.0 { w } else { m.width as f32 - x };
                     let hh = if h > 0.0 { h } else { size * 1.7 };
                     let r = R::new(x, y, ww, hh);
@@ -210,7 +293,7 @@ impl SkinFile {
                         r, text, color: c(&color), shadow: None,
                         style: TextStyle {
                             font, size, weight: weight_of(&weight).unwrap_or(400), italic: false,
-                            align: halign(&align), valign: if valign == "middle" { VAlign::Middle } else { VAlign::Top }, wrap: false, clip: false,
+                            align: halign(&align), valign: if valign == "middle" { VAlign::Middle } else { VAlign::Top }, wrap, clip: wrap,
                         },
                     });
                 }
@@ -231,6 +314,19 @@ impl SkinFile {
                     if let Some(a) = on_click { hits.push(Hit { r, left: Some(a), right: None }); }
                     items.push(Item::Image { r, path: dir.join(path), opacity, src: None, margins: None });
                 }
+                Widget::Hand { x, y, size, value, max, length, tail, width, color } => {
+                    let r = size / 2.0;
+                    items.push(Item::Hand {
+                        cx: x + r, cy: y + r, r0: -tail * r, r1: length * r, width,
+                        start: -FRAC_PI_2, sweep: TAU, value: val(&value, max), color: c(&color),
+                    });
+                }
+                Widget::Calendar { x, y, w, h, font, size, color, today, dim, first_day } => items.push(Item::Calendar {
+                    r: R::new(x, y, w, h), font, size, color: c(&color), today: c(&today), dim: c(&dim), monday_first: first_day == "monday",
+                }),
+                Widget::Visualizer { x, y, w, h, bars, color, gap, radius, mirror } => items.push(Item::Visualizer {
+                    r: R::new(x, y, w, h), bars, color: c(&color), gap, radius, mirror,
+                }),
             }
         }
         Def {

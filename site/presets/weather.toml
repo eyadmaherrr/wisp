@@ -1,0 +1,40 @@
+# Weather - from the Wisp widget library
+[skin]
+name = "Weather"
+width = 240
+height = 110
+radius = 16
+background = "#121420D1"
+
+[[widget]]
+type = "text"
+x = 16
+y = 10
+text = "{weather_icon}"
+size = 40
+
+[[widget]]
+type = "text"
+x = 76
+y = 12
+text = "{temp}"
+size = 34
+weight = "semibold"
+
+[[widget]]
+type = "text"
+x = 76
+y = 56
+w = 150
+text = "{weather}"
+size = 13
+color = "#FFFFFFCC"
+
+[[widget]]
+type = "text"
+x = 16
+y = 82
+w = 208
+text = "{place} · H {high}  L {low}"
+size = 11
+color = "#FFFFFF80"

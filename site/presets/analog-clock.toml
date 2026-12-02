@@ -1,0 +1,57 @@
+# Analog clock - from the Wisp widget library
+[skin]
+name = "Analog clock"
+width = 160
+height = 160
+radius = 80
+background = "#121420D1"
+
+[[widget]]
+type = "ring"
+x = 8
+y = 8
+size = 144
+value = "sec"
+max = 60
+thickness = 2
+color = "#FFFFFF30"
+track = "#FFFFFF10"
+
+[[widget]]
+type = "hand"
+x = 8
+y = 8
+size = 144
+value = "clockh"
+max = 12
+length = 0.5
+width = 5
+
+[[widget]]
+type = "hand"
+x = 8
+y = 8
+size = 144
+value = "clockm"
+length = 0.78
+width = 3.5
+
+[[widget]]
+type = "hand"
+x = 8
+y = 8
+size = 144
+value = "sec"
+length = 0.86
+tail = 0.2
+width = 1.5
+color = "#FF5F57"
+
+[[widget]]
+type = "rect"
+x = 76
+y = 76
+w = 8
+h = 8
+radius = 4
+color = "#FFFFFF"

@@ -13,6 +13,10 @@ pub enum Effect {
     OpenRecycleBin,
     EmptyRecycleBin { silent: bool },
     Reload,
+    /// playpause / next / previous
+    Media(String),
+    /// mute / up / down
+    Volume(String),
     Unsupported(String),
 }
 
@@ -63,11 +67,16 @@ pub fn parse(action: &str, engine: Option<&Engine>) -> Vec<Effect> {
                 "commandmeasure" => {
                     let a = args(rest);
                     let (m, cmd) = (a.first().cloned().unwrap_or_default(), a.get(1).cloned().unwrap_or_default().to_ascii_lowercase());
-                    let is_bin = engine.and_then(|e| e.find(&m)).is_some_and(|i| matches!(engine.unwrap().measures[i].kind, Kind::Recycle { .. }));
-                    match (is_bin, cmd.as_str()) {
-                        (true, "openbin") => out.push(Effect::OpenRecycleBin),
-                        (true, "emptybin") => out.push(Effect::EmptyRecycleBin { silent: false }),
-                        (true, "emptybinsilent") => out.push(Effect::EmptyRecycleBin { silent: true }),
+                    let kind = engine.and_then(|e| e.find(&m).map(|i| &e.measures[i].kind));
+                    let is_bin = matches!(kind, Some(Kind::Recycle { .. }));
+                    let is_player = matches!(kind, Some(Kind::NowPlaying(_)));
+                    match (is_bin, is_player, cmd.as_str()) {
+                        (true, _, "openbin") => out.push(Effect::OpenRecycleBin),
+                        (true, _, "emptybin") => out.push(Effect::EmptyRecycleBin { silent: false }),
+                        (true, _, "emptybinsilent") => out.push(Effect::EmptyRecycleBin { silent: true }),
+                        (_, true, "playpause" | "play" | "pause" | "stop") => out.push(Effect::Media("playpause".into())),
+                        (_, true, "next") => out.push(Effect::Media("next".into())),
+                        (_, true, "previous") => out.push(Effect::Media("previous".into())),
                         _ => out.push(Effect::Unsupported(format!("!CommandMeasure {m} \"{cmd}\""))),
                     }
                 }
@@ -75,6 +84,10 @@ pub fn parse(action: &str, engine: Option<&Engine>) -> Vec<Effect> {
             }
         } else {
             let g = g.trim();
+            // Wisp's own controls: media:playpause, media:next, media:previous, volume:mute, volume:up, volume:down
+            let lower = g.to_ascii_lowercase();
+            if let Some(c) = lower.strip_prefix("media:") { out.push(Effect::Media(c.trim().to_string())); continue; }
+            if let Some(c) = lower.strip_prefix("volume:") { out.push(Effect::Volume(c.trim().to_string())); continue; }
             let (file, params) = if let Some(r) = g.strip_prefix('"') {
                 match r.find('"') { Some(e) => (r[..e].to_string(), r[e + 1..].trim().to_string()), None => (r.to_string(), String::new()) }
             } else {
@@ -105,6 +118,8 @@ pub fn execute(effects: &[Effect], hwnd: HWND) -> bool {
                     let _ = SHEmptyRecycleBinW(Some(hwnd), PCWSTR::null(), if *silent { SHERB_NOCONFIRMATION } else { 0 });
                 }
                 Effect::Reload => reload = true,
+                Effect::Media(c) => crate::live::media_command(c),
+                Effect::Volume(c) => crate::live::Volume::new().command(c),
                 Effect::Unsupported(what) => crate::log(&format!("action not supported yet: {what}")),
             }
         }
@@ -126,5 +141,7 @@ mod tests {
             vec![Effect::Reload, Effect::Run { file: "notepad".into(), params: String::new() }]);
         assert_eq!(parse("notepad.exe", None), vec![Effect::Run { file: "notepad.exe".into(), params: String::new() }]);
         assert!(matches!(parse("[!SetVariable A 1]", None)[0], Effect::Unsupported(_)));
+        assert_eq!(parse("media:playpause", None), vec![Effect::Media("playpause".into())]);
+        assert_eq!(parse("Volume:Mute", None), vec![Effect::Volume("mute".into())]);
     }
 }

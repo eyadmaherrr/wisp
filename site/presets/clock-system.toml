@@ -1,0 +1,63 @@
+# Clock + CPU/RAM - from the Wisp widget library
+[skin]
+name = "Clock"
+width = 260
+height = 120
+radius = 16
+background = "#121420D1"
+
+[[widget]]
+type = "text"
+x = 18
+y = 10
+w = 230
+h = 36
+text = "{time}"
+font = "Segoe UI Semibold"
+size = 26
+
+[[widget]]
+type = "text"
+x = 18
+y = 56
+text = "CPU"
+
+[[widget]]
+type = "bar"
+x = 70
+y = 62
+w = 130
+h = 6
+value = "cpu"
+color = "#66BFFF"
+
+[[widget]]
+type = "text"
+x = 208
+y = 56
+w = 42
+text = "{cpu}%"
+align = "right"
+
+[[widget]]
+type = "text"
+x = 18
+y = 82
+text = "RAM"
+
+[[widget]]
+type = "bar"
+x = 70
+y = 88
+w = 130
+h = 6
+value = "ram"
+color = "#A68CFF"
+
+[[widget]]
+type = "text"
+x = 208
+y = 82
+w = 42
+text = "{ram}%"
+align = "right"

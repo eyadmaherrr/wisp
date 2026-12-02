@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Widget builder · Wisp</title>
+  <meta name="description" content="Design a Wisp desktop widget in your browser: drag in text, bars, rings and graphs, preview them with live data, and add the widget to your desktop in one click.">
+  <meta name="theme-color" content="#07080c">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/builder.css">
+</head>
+<body class="builder">
+  <header class="bnav">
+    <a class="brand" href="/"><span class="orb"></span>Wisp</a>
+    <span class="crumb">Widget builder</span>
+    <div class="tools">
+      <label class="field-inline">Start from
+        <select id="template"></select>
+      </label>
+      <span class="sep"></span>
+      <button class="icon-btn" id="undo" title="Undo (Ctrl+Z)">↶</button>
+      <button class="icon-btn" id="redo" title="Redo (Ctrl+Y)">↷</button>
+      <span class="sep"></span>
+      <label class="field-inline">Zoom
+        <select id="zoom"><option value="1">100%</option><option value="1.5">150%</option><option value="2" selected>200%</option><option value="3">300%</option></select>
+      </label>
+      <label class="field-inline">Wallpaper
+        <select id="wall"><option value="sunset">Sunset</option><option value="night">Night</option><option value="light">Light</option><option value="grid">Grid</option></select>
+      </label>
+      <label class="check-inline"><input type="checkbox" id="snap" checked> Snap</label>
+    </div>
+    <div class="actions">
+      <a class="btn small" href="/library">Library</a>
+      <button class="btn small" id="import">Import</button>
+      <button class="btn small" id="copy">Copy TOML</button>
+      <button class="btn small" id="download">Download</button>
+      <button class="btn small primary" id="add">Add to Wisp</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="left panel">
+      <h4>Add</h4>
+      <div class="palette" id="palette"></div>
+      <h4>Layers <span class="hint">top is drawn last</span></h4>
+      <div class="layers" id="layers"></div>
+      <h4>Preview data <label class="check-inline mini"><input type="checkbox" id="animate" checked> Live</label></h4>
+      <div class="sliders" id="sliders"></div>
+    </aside>
+
+    <main class="stage" id="stage">
+      <div class="frame" id="frame">
+        <canvas id="cv"></canvas>
+        <div class="sel" id="sel"><div class="handle" id="handle" title="Drag to resize"></div></div>
+        <div class="skin-handle" id="skinHandle" title="Drag to resize the widget"></div>
+      </div>
+      <div class="stage-hint" id="stageHint">Click an element to edit it. Drag to move. Arrow keys nudge (Shift = 10 px). Delete removes. Ctrl+D duplicates.</div>
+    </main>
+
+    <aside class="right panel">
+      <div class="tabs">
+        <button class="tab on" data-tab="design">Design</button>
+        <button class="tab" data-tab="code">Code</button>
+      </div>
+      <div id="tab-design" class="tabpane">
+        <div id="inspector"></div>
+      </div>
+      <div id="tab-code" class="tabpane" hidden>
+        <p class="muted small">This is the skin file Wisp reads. It updates as you design.</p>
+        <pre id="code"></pre>
+      </div>
+    </aside>
+  </div>
+
+  <div class="modal" id="modal" hidden>
+    <div class="dialog">
+      <button class="close" id="modalClose" aria-label="Close">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/wisp.js"></script>
+  <script src="/js/builder.js"></script>
+</body>
+</html>

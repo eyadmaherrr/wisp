@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Widget library · Wisp</title>
+  <meta name="description" content="Ready-made Wisp desktop widgets: analog clocks, weather, now playing, audio visualizers, calendars, app launchers and system meters. Add one to your desktop in one click.">
+  <meta name="theme-color" content="#07080c">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .lib-head { padding: 56px 0 18px; }
+    .lib-head h1 { font-size: clamp(36px, 4.4vw, 54px); margin: 10px 0 12px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 30px; }
+    .filters button { font: inherit; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 99px; border: 1px solid var(--line);
+      background: var(--card); color: var(--muted); cursor: pointer; }
+    .filters button.on { background: var(--grad); color: #0a0b10; border-color: transparent; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; padding-bottom: 80px; }
+    .card { border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--card); display: flex; flex-direction: column; }
+    .card .preview { height: 230px; display: grid; place-items: center; position: relative;
+      background: radial-gradient(120% 80% at 70% 110%, #0c1630 0, transparent 60%), linear-gradient(170deg, #1b1936, #3d2f5f 55%, #8d5a6c 92%); }
+    .card .preview canvas { filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .35)); }
+    .card .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .card .cat { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--violet); }
+    .card h3 { margin: 0; font-size: 18px; }
+    .card p { margin: 0 0 12px; color: var(--muted); font-size: 14.5px; flex: 1; }
+    .card .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); opacity: 0; transition: .25s; background: #1c2030;
+      border: 1px solid var(--line); padding: 10px 18px; border-radius: 99px; font-size: 14px; pointer-events: none; z-index: 200; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="/"><span class="orb"></span>Wisp</a>
+      <nav>
+        <a href="/#features">Features</a>
+        <a class="on" href="/library">Library</a>
+        <a href="/builder">Widget builder</a>
+        <a href="/docs/skins">Docs</a>
+        <a class="btn small primary" href="/download/WispSetup.exe" download>Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="lib-head">
+      <div class="kicker">Widget library</div>
+      <h1>Ready-made widgets.</h1>
+      <p class="sub" style="margin:0">Pick one and click <b>Add to Wisp</b>: your browser hands it to Wisp Hub, which asks you, and it's on your desktop a second later. Or open it in the builder and make it yours.</p>
+      <div class="filters" id="filters"></div>
+    </div>
+    <div class="cards" id="cards"></div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="/"><span class="orb"></span>Wisp</a>
+      <span>Needs Wisp 0.2 or newer. Weather widgets use the city you pick in Wisp Hub › Settings.</span>
+      <nav><a href="/library">Library</a><a href="/builder">Widget builder</a><a href="/docs/skins">Skin guide</a><a href="/docs/rainmeter">Rainmeter compatibility</a></nav>
+    </div>
+  </footer>
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/wisp.js"></script>
+  <script src="/js/library.js"></script>
+</body>
+</html>

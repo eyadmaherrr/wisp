@@ -1,0 +1,102 @@
+# App launcher - from the Wisp widget library
+[skin]
+name = "Launcher"
+width = 340
+height = 88
+radius = 16
+background = "#121420D1"
+
+[[widget]]
+type = "image"
+x = 22
+y = 12
+w = 40
+h = 40
+path = 'C:\Windows\explorer.exe'
+on_click = "explorer.exe"
+
+[[widget]]
+type = "text"
+x = 12
+y = 58
+w = 60
+text = "File Explorer"
+size = 10
+color = "#FFFFFFB0"
+align = "center"
+
+[[widget]]
+type = "image"
+x = 86
+y = 12
+w = 40
+h = 40
+path = 'C:\Windows\System32\notepad.exe'
+on_click = "notepad.exe"
+
+[[widget]]
+type = "text"
+x = 76
+y = 58
+w = 60
+text = "Notepad"
+size = 10
+color = "#FFFFFFB0"
+align = "center"
+
+[[widget]]
+type = "image"
+x = 150
+y = 12
+w = 40
+h = 40
+path = 'C:\Windows\System32\calc.exe'
+on_click = "calc.exe"
+
+[[widget]]
+type = "text"
+x = 140
+y = 58
+w = 60
+text = "Calculator"
+size = 10
+color = "#FFFFFFB0"
+align = "center"
+
+[[widget]]
+type = "image"
+x = 214
+y = 12
+w = 40
+h = 40
+path = 'C:\Windows\System32\Taskmgr.exe'
+on_click = "taskmgr.exe"
+
+[[widget]]
+type = "text"
+x = 204
+y = 58
+w = 60
+text = "Task Manager"
+size = 10
+color = "#FFFFFFB0"
+align = "center"
+
+[[widget]]
+type = "image"
+x = 278
+y = 12
+w = 40
+h = 40
+path = 'C:\Windows\ImmersiveControlPanel\SystemSettings.exe'
+on_click = "ms-settings:"
+
+[[widget]]
+type = "text"
+x = 268
+y = 58
+w = 60
+text = "Settings"
+size = 10
+color = "#FFFFFFB0"
+align = "center"

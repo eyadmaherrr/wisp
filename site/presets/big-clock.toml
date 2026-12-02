@@ -1,0 +1,27 @@
+# Big clock - from the Wisp widget library
+[skin]
+name = "Big clock"
+width = 300
+height = 110
+
+[[widget]]
+type = "text"
+x = 0
+y = 0
+w = 300
+h = 80
+text = "{time}"
+font = "Segoe UI Variable Display"
+size = 64
+weight = "light"
+align = "center"
+
+[[widget]]
+type = "text"
+x = 0
+y = 78
+w = 300
+text = "{time:%A, %#d %B}"
+size = 15
+color = "#FFFFFFB0"
+align = "center"

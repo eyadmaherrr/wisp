@@ -1,0 +1,18 @@
+# Sticky note - from the Wisp widget library
+[skin]
+name = "Note"
+width = 220
+height = 170
+radius = 10
+background = "#FFE58AF0"
+
+[[widget]]
+type = "text"
+x = 16
+y = 14
+w = 188
+h = 140
+wrap = true
+text = "Remember:\n• Water the plants\n• Call mum on Sunday\n• Back up the photos"
+size = 14
+color = "#3A3214"

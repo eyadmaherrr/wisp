@@ -1,0 +1,91 @@
+# Now playing - from the Wisp widget library
+[skin]
+name = "Now playing"
+width = 300
+height = 112
+radius = 16
+background = "#121420D1"
+
+[[widget]]
+type = "text"
+x = 16
+y = 12
+w = 268
+text = "{title}"
+size = 15
+weight = "semibold"
+
+[[widget]]
+type = "text"
+x = 16
+y = 36
+w = 268
+text = "{artist}"
+size = 12
+color = "#FFFFFFA0"
+
+[[widget]]
+type = "bar"
+x = 16
+y = 64
+w = 268
+h = 4
+value = "progress"
+color = "#A68CFF"
+
+[[widget]]
+type = "text"
+x = 16
+y = 72
+text = "{position_text}"
+size = 10
+color = "#FFFFFF80"
+
+[[widget]]
+type = "text"
+x = 16
+y = 72
+w = 268
+text = "{duration_text}"
+size = 10
+color = "#FFFFFF80"
+align = "right"
+
+[[widget]]
+type = "text"
+x = 96
+y = 78
+w = 36
+h = 28
+text = ""
+font = "Segoe MDL2 Assets"
+size = 14
+align = "center"
+valign = "middle"
+on_click = "media:previous"
+
+[[widget]]
+type = "text"
+x = 132
+y = 78
+w = 36
+h = 28
+text = ""
+font = "Segoe MDL2 Assets"
+size = 16
+align = "center"
+valign = "middle"
+on_click = "media:playpause"
+
+[[widget]]
+type = "text"
+x = 168
+y = 78
+w = 36
+h = 28
+text = ""
+font = "Segoe MDL2 Assets"
+size = 14
+align = "center"
+valign = "middle"
+on_click = "media:next"

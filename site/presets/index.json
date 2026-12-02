@@ -1,0 +1,122 @@
+[
+  {
+    "id": "analog-clock",
+    "name": "Analog clock",
+    "category": "Clocks",
+    "description": "A clean analog clock with smooth hour and minute hands and a red second hand."
+  },
+  {
+    "id": "big-clock",
+    "name": "Big clock",
+    "category": "Clocks",
+    "description": "Large light clock and date that sit straight on your wallpaper."
+  },
+  {
+    "id": "world-clocks",
+    "name": "World clocks",
+    "category": "Clocks",
+    "description": "Three time zones at a glance. Change the UTC offsets in the builder."
+  },
+  {
+    "id": "seconds-ring",
+    "name": "Seconds ring",
+    "category": "Clocks",
+    "description": "Time and date inside a ring that fills every minute."
+  },
+  {
+    "id": "pill",
+    "name": "Minimal pill",
+    "category": "Clocks",
+    "description": "A tiny always-on-top pill with the time and CPU."
+  },
+  {
+    "id": "clock-system",
+    "name": "Clock + CPU/RAM",
+    "category": "System",
+    "description": "The time with live CPU and memory bars. Wisp's default widget."
+  },
+  {
+    "id": "rings",
+    "name": "CPU & RAM rings",
+    "category": "System",
+    "description": "Two rings and a CPU history graph."
+  },
+  {
+    "id": "drives",
+    "name": "Drives",
+    "category": "System",
+    "description": "Used space on C: and D: with free space. Change the drive letters in the builder."
+  },
+  {
+    "id": "network",
+    "name": "Network speed",
+    "category": "System",
+    "description": "Download and upload speed with a self-scaling graph."
+  },
+  {
+    "id": "battery",
+    "name": "Battery",
+    "category": "System",
+    "description": "Battery level with uptime underneath."
+  },
+  {
+    "id": "weather",
+    "name": "Weather",
+    "category": "Weather",
+    "description": "Current conditions, temperature and today's high and low. Set your city in Wisp Hub › Settings."
+  },
+  {
+    "id": "forecast",
+    "name": "Weather + tomorrow",
+    "category": "Weather",
+    "description": "Today and tomorrow side by side, with rain chance and wind."
+  },
+  {
+    "id": "now-playing",
+    "name": "Now playing",
+    "category": "Media",
+    "description": "What's playing in Spotify, your browser or any media app, with a progress bar and controls."
+  },
+  {
+    "id": "visualizer",
+    "name": "Audio visualizer",
+    "category": "Media",
+    "description": "Spectrum bars that move with whatever your PC is playing. Idle when it's quiet."
+  },
+  {
+    "id": "visualizer-mirror",
+    "name": "Mirrored visualizer",
+    "category": "Media",
+    "description": "A centred, mirrored spectrum in violet."
+  },
+  {
+    "id": "volume",
+    "name": "Volume",
+    "category": "Media",
+    "description": "System volume as a ring. Click to mute."
+  },
+  {
+    "id": "calendar",
+    "name": "Calendar",
+    "category": "Productivity",
+    "description": "This month with today highlighted."
+  },
+  {
+    "id": "countdown",
+    "name": "Countdown",
+    "category": "Productivity",
+    "description": "Days until a date you choose. Edit the date in the builder."
+  },
+  {
+    "id": "sticky-note",
+    "name": "Sticky note",
+    "category": "Productivity",
+    "description": "A note for your desktop. Edit the text in the builder."
+  },
+  {
+    "id": "launcher",
+    "name": "App launcher",
+    "category": "Launchers",
+    "description": "One-click shortcuts with real app icons. Change the apps in the builder."
+  }
+]

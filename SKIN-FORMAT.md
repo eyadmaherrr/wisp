@@ -4,10 +4,11 @@ Skins are TOML files in `%USERPROFILE%\Wisp\skins\`. Each `.toml` file there is 
 Save a file and Wisp reloads it within about a quarter of a second, with no restart.
 If a skin has a mistake, that skin is skipped and the reason is written to `%USERPROFILE%\Wisp\wisp.log`.
 
-Wisp has a tray icon. **Left-click** it to hide or show all widgets (while hidden, Wisp does no work at all).
-**Right-click** the tray icon or any widget for the menu: Hide/Show widgets, **Rainmeter skins** (see
-[RAINMETER.md](RAINMETER.md)), Reload skins, Open Wisp skins folder, Show skin problems,
-**Start with Windows** (a tick shows it is on) and Quit Wisp.
+Wisp has a tray icon. **Left-click** it to open **Wisp Hub**, where you switch widgets on and off,
+pick Rainmeter skins, import `.rmskin` packages and change settings.
+**Right-click** the tray icon or any widget for the quick menu: Open Wisp Hub, Hide/Show widgets
+(while hidden, Wisp does no work at all), **Rainmeter skins**, Reload skins, Open Wisp skins folder,
+Show skin problems, **Start with Windows** and Quit Wisp.
 New tray icons start in the overflow (^) area. Drag it onto the taskbar to keep it visible.
 
 Only one copy runs at a time. Launching `wisp.exe` again just shows the widgets of the copy already running.
@@ -17,6 +18,17 @@ Drag a widget to move it. Its position is remembered in `%USERPROFILE%\Wisp\posi
 
 Coordinates and sizes are in pixels at 100% scaling. Wisp scales them for high-DPI screens.
 Colors are `#RRGGBB` or `#RRGGBBAA` (the last pair is opacity, `00` clear to `FF` solid).
+
+## New in 0.2
+
+The full, up-to-date guide is on the website (Wisp Hub › Widgets › Skin guide). Highlights:
+
+- Widgets `hand` (analog clock hands), `calendar`, `visualizer` (audio spectrum), `wrap = true` on text,
+  and `image` paths to programs, shortcuts or folders show their icon (app launchers).
+- Weather (`temp`, `weather`, `weather_icon`, `high`, `low`, …; set your city in Wisp Hub › Settings),
+  now playing (`title`, `artist`, `progress`, `position_text`, …), `volume`, `muted`, `disk:D`, `diskfree:D`.
+- Formats: `{time:%A %#d %B}`, `{utc+9:%H:%M}`, `{until:2027-01-01}`.
+- Click actions `media:playpause|next|previous` and `volume:mute|up|down`.
 
 ## `[skin]`
 

@@ -1,0 +1,20 @@
+# Minimal pill - from the Wisp widget library
+[skin]
+name = "Mini"
+width = 140
+height = 44
+radius = 12
+background = "#000000A0"
+layer = "top"
+
+[[widget]]
+type = "text"
+x = 0
+y = 0
+w = 140
+h = 44
+text = "{time}  ·  {cpu}%"
+size = 15
+weight = "semibold"
+align = "center"
+valign = "middle"

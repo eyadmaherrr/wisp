@@ -1,0 +1,19 @@
+# Mirrored visualizer - from the Wisp widget library
+[skin]
+name = "Mirrored visualizer"
+width = 320
+height = 90
+radius = 16
+background = "#0E0F17B0"
+
+[[widget]]
+type = "visualizer"
+x = 14
+y = 10
+w = 292
+h = 70
+bars = 40
+color = "#A68CFF"
+gap = 3
+radius = 3
+mirror = true

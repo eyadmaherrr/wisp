@@ -1,0 +1,61 @@
+# Drives - from the Wisp widget library
+[skin]
+name = "Drives"
+width = 240
+height = 104
+radius = 16
+background = "#121420D1"
+
+[[widget]]
+type = "text"
+x = 16
+y = 12
+text = "C:"
+size = 13
+weight = "semibold"
+
+[[widget]]
+type = "text"
+x = 16
+y = 12
+w = 208
+text = "{diskfree:C}"
+size = 11
+color = "#FFFFFF90"
+align = "right"
+
+[[widget]]
+type = "bar"
+x = 16
+y = 34
+w = 208
+h = 7
+value = "disk:C"
+color = "#66BFFF"
+
+[[widget]]
+type = "text"
+x = 16
+y = 54
+text = "D:"
+size = 13
+weight = "semibold"
+
+[[widget]]
+type = "text"
+x = 16
+y = 54
+w = 208
+text = "{diskfree:D}"
+size = 11
+color = "#FFFFFF90"
+align = "right"
+
+[[widget]]
+type = "bar"
+x = 16
+y = 76
+w = 208
+h = 7
+value = "disk:D"
+color = "#A68CFF"

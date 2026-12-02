@@ -64,7 +64,12 @@ pub enum Item {
     Hand { cx: f32, cy: f32, r0: f32, r1: f32, width: f32, start: f32, sweep: f32, value: Val, color: Color },
     Graph { r: R, value: Val, line: Option<Color>, fill: Option<Color>, thickness: f32, flip: bool },
     /// `margins` (left, top, right, bottom in image pixels) draws a 9-slice stretched image.
+    /// A path to a program, shortcut or folder draws its icon.
     Image { r: R, path: PathBuf, opacity: f32, src: Option<R>, margins: Option<[f32; 4]> },
+    /// This month as a grid of days, today highlighted.
+    Calendar { r: R, font: String, size: f32, color: Color, today: Color, dim: Color, monday_first: bool },
+    /// Audio spectrum bars from what's playing on the PC.
+    Visualizer { r: R, bars: usize, color: Color, gap: f32, radius: f32, mirror: bool },
 }
 
 /// A clickable region. Action strings use Rainmeter bang syntax (also accepted in Wisp skins).
@@ -73,13 +78,26 @@ pub struct Hit { pub r: R, pub left: Option<String>, pub right: Option<String> }
 
 /// What the global sampler must collect for the loaded skins.
 #[derive(Clone, Debug, Default)]
-pub struct Needs { pub net: bool, pub battery: bool, pub recycle: bool, pub drives: Vec<String> }
+pub struct Needs {
+    pub net: bool,
+    pub battery: bool,
+    pub recycle: bool,
+    pub drives: Vec<String>,
+    pub weather: bool,
+    pub media: bool,
+    pub volume: bool,
+    pub visualizer: bool,
+}
 
 impl Needs {
     pub fn merge(&mut self, o: &Needs) {
         self.net |= o.net;
         self.battery |= o.battery;
         self.recycle |= o.recycle;
+        self.weather |= o.weather;
+        self.media |= o.media;
+        self.volume |= o.volume;
+        self.visualizer |= o.visualizer;
         for d in &o.drives { if !self.drives.contains(d) { self.drives.push(d.clone()); } }
     }
 }

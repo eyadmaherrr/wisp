@@ -1,0 +1,23 @@
+# Calendar - from the Wisp widget library
+[skin]
+name = "Calendar"
+width = 260
+height = 230
+radius = 16
+background = "#121420D1"
+
+[[widget]]
+type = "text"
+x = 16
+y = 12
+w = 228
+text = "{time:%B %Y}"
+size = 16
+weight = "semibold"
+
+[[widget]]
+type = "calendar"
+x = 12
+y = 44
+w = 236
+h = 176

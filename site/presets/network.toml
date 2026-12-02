@@ -1,0 +1,35 @@
+# Network speed - from the Wisp widget library
+[skin]
+name = "Network"
+width = 220
+height = 92
+radius = 14
+background = "#0E0F17C8"
+
+[[widget]]
+type = "text"
+x = 14
+y = 10
+text = "↓ {netdown}"
+weight = "semibold"
+color = "#66BFFF"
+
+[[widget]]
+type = "text"
+x = 14
+y = 10
+w = 192
+text = "↑ {netup}"
+color = "#A68CFF"
+align = "right"
+
+[[widget]]
+type = "graph"
+x = 14
+y = 38
+w = 192
+h = 40
+value = "netdown"
+max = 0
+color = "#66BFFF"
+fill = "#66BFFF26"

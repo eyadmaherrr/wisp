@@ -21,6 +21,19 @@ type D2D_POINT_2F = windows_numerics::Vector2;
 fn pt(x: f32, y: f32) -> D2D_POINT_2F { D2D_POINT_2F { x, y } }
 fn rf(r: R) -> D2D_RECT_F { D2D_RECT_F { left: r.x, top: r.y, right: r.x + r.w, bottom: r.y + r.h } }
 
+/// Paths whose picture is their Windows icon rather than an image file.
+fn is_shell_icon(p: &Path) -> bool {
+    let ext = p.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    matches!(ext.as_str(), "exe" | "lnk" | "dll" | "url" | "cpl" | "msc" | "appref-ms") || p.is_dir()
+}
+
+/// Days in a month and the weekday (0 = Sunday) of its 1st.
+fn month_info(y: i64, m: i64) -> (i64, i64) {
+    let first = crate::live::days_from_civil(y, m, 1);
+    let next = if m == 12 { crate::live::days_from_civil(y + 1, 1, 1) } else { crate::live::days_from_civil(y, m + 1, 1) };
+    (next - first, (first + 4).rem_euclid(7))
+}
+
 pub struct Shared {
     pub d2d: ID2D1Factory,
     pub dw: IDWriteFactory,
@@ -70,9 +83,19 @@ impl Shared {
 
     fn decode(&self, p: &Path) -> Result<IWICFormatConverter> {
         unsafe {
+            let conv = self.wic.CreateFormatConverter()?;
+            if is_shell_icon(p) {
+                // Programs, shortcuts and folders: ask Windows for their icon, as large as it has.
+                use windows::Win32::UI::Shell::{IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY};
+                let f: IShellItemImageFactory = SHCreateItemFromParsingName(&HSTRING::from(p.as_os_str()), None)?;
+                let hbmp = f.GetImage(SIZE { cx: 256, cy: 256 }, SIIGBF(SIIGBF_ICONONLY.0 | SIIGBF_BIGGERSIZEOK.0))?;
+                let bmp = self.wic.CreateBitmapFromHBITMAP(hbmp, HPALETTE::default(), WICBitmapUsePremultipliedAlpha);
+                let _ = DeleteObject(hbmp.into());
+                conv.Initialize(&bmp?, &GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeMedianCut)?;
+                return Ok(conv);
+            }
             let dec = self.wic.CreateDecoderFromFilename(&HSTRING::from(p.as_os_str()), None, GENERIC_READ, WICDecodeMetadataCacheOnDemand)?;
             let frame = dec.GetFrame(0)?;
-            let conv = self.wic.CreateFormatConverter()?;
             conv.Initialize(&frame, &GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeMedianCut)?;
             Ok(conv)
         }
@@ -97,6 +120,7 @@ pub struct Skin {
     pub used: Vec<String>,
     pub fast: bool,
     has_graph: bool,
+    pub has_viz: bool,
     pub last_key: String,
     wpx: i32,
     hpx: i32,
@@ -170,9 +194,10 @@ impl Skin {
             let round = sh.d2d.CreateStrokeStyle(&sp, None)?;
 
             let has_graph = def.items.iter().any(|i| matches!(i, Item::Graph { .. }));
+            let has_viz = def.items.iter().any(|i| matches!(i, Item::Visualizer { .. }));
             let mut s = Skin {
                 name: def.name, hwnd, topmost: def.topmost, items: Rc::new(def.items), hits: def.hits, engine: def.engine,
-                used: def.used, fast: def.fast, has_graph, last_key: String::new(),
+                used: def.used, fast: def.fast, has_graph, has_viz, last_key: String::new(),
                 wpx, hpx, mem_dc, bitmap, old, rt, wbmp, bits: bits as *mut u8, d2d: sh.d2d.clone(), dw: sh.dw.clone(), wic: sh.wic.clone(),
                 scale: sh.scale, round, brushes: HashMap::new(), fmts: HashMap::new(), images: HashMap::new(),
                 history: HashMap::new(), prof: (0, 0.0), seg: [0.0; 3],
@@ -373,6 +398,12 @@ impl Skin {
                 (Sig::Num((self.frac(g, value) * 10000.0).round() as i64), R::new(cx - d, cy - d, 2.0 * d, 2.0 * d))
             }
             Item::Graph { r, thickness, .. } => (Sig::Gen(self.graph_gen), infl(*r, thickness + 1.0)),
+            Item::Calendar { r, .. } => (Sig::Num(g.st.wYear as i64 * 10000 + g.st.wMonth as i64 * 100 + g.st.wDay as i64), infl(*r, 2.0)),
+            Item::Visualizer { r, bars, .. } => {
+                // Quantised bar heights, so silence doesn't keep repainting.
+                let h = crate::live::viz_bars(*bars).iter().fold(0i64, |a, v| a.wrapping_mul(131).wrapping_add((v * 64.0) as i64));
+                (Sig::Num(h), infl(*r, 1.0))
+            }
             Item::Image { r, path, .. } => {
                 let (w, h) = if r.w > 0.0 && r.h > 0.0 { (r.w, r.h) } else {
                     match self.image(path) {
@@ -414,7 +445,8 @@ impl Skin {
                 Item::Text { r, style, color, shadow, .. } => {
                     let Some((s, l, _)) = self.layouts.get(&i).cloned() else { return Ok(()) };
                     if s.is_empty() { return Ok(()); }
-                    let opt = if style.clip { D2D1_DRAW_TEXT_OPTIONS_CLIP } else { D2D1_DRAW_TEXT_OPTIONS_NONE };
+                    // Colour fonts so emoji (weather icons) draw in colour.
+                    let opt = D2D1_DRAW_TEXT_OPTIONS((if style.clip { D2D1_DRAW_TEXT_OPTIONS_CLIP.0 } else { 0 }) | D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT.0);
                     if let Some(sc) = shadow {
                         let b = self.brush(*sc)?;
                         self.rt.DrawTextLayout(pt(r.x + 1.0, r.y + 1.0), &l, &b, opt);
@@ -453,8 +485,41 @@ impl Skin {
                 Item::Hand { cx, cy, r0, r1, width, start, sweep, value, color } => {
                     let a = *start + *sweep * self.frac(g, value);
                     let b = self.brush(*color)?;
-                    self.rt.DrawLine(pt(cx + r0 * a.cos(), cy + r0 * a.sin()), pt(cx + r1 * a.cos(), cy + r1 * a.sin()), &b, *width, None);
+                    self.rt.DrawLine(pt(cx + r0 * a.cos(), cy + r0 * a.sin()), pt(cx + r1 * a.cos(), cy + r1 * a.sin()), &b, *width, &self.round);
                 }
+                Item::Calendar { r, font, size, color, today, dim, monday_first } => {
+                    let (y, m, d) = (g.st.wYear as i64, g.st.wMonth as i64, g.st.wDay as i64);
+                    let (days, first_dow) = month_info(y, m);
+                    let (prev_days, _) = month_info(if m == 1 { y - 1 } else { y }, if m == 1 { 12 } else { m - 1 });
+                    let lead = if *monday_first { (first_dow + 6) % 7 } else { first_dow };
+                    let (cw, ch) = (r.w / 7.0, r.h / 7.0);
+                    let style = TextStyle { font: font.clone(), size: *size, weight: 400, italic: false, align: HAlign::Center, valign: VAlign::Middle, wrap: false, clip: false };
+                    let bold = TextStyle { weight: 600, ..style.clone() };
+                    let (f, fb) = (self.fmt(&style)?, self.fmt(&bold)?);
+                    let (bc, bd, bt) = (self.brush(*color)?, self.brush(*dim)?, self.brush(*today)?);
+                    let names = if *monday_first { ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] } else { ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] };
+                    for (c, n) in names.iter().enumerate() {
+                        let t: Vec<u16> = n.encode_utf16().collect();
+                        self.rt.DrawText(&t, &fb, &rf(R::new(r.x + c as f32 * cw, r.y, cw, ch)), &bd, D2D1_DRAW_TEXT_OPTIONS_NONE, DWRITE_MEASURING_MODE_NATURAL);
+                    }
+                    for cell in 0..42i64 {
+                        let (row, col) = (cell / 7, cell % 7);
+                        let n = cell - lead + 1;
+                        let (num, inside) = if n < 1 { (prev_days + n, false) } else if n > days { (n - days, false) } else { (n, true) };
+                        let cr = R::new(r.x + col as f32 * cw, r.y + (row + 1) as f32 * ch, cw, ch);
+                        let t: Vec<u16> = num.to_string().encode_utf16().collect();
+                        if inside && n == d {
+                            let rad = cw.min(ch) * 0.42;
+                            self.rt.FillEllipse(&D2D1_ELLIPSE { point: pt(cr.x + cw / 2.0, cr.y + ch / 2.0), radiusX: rad, radiusY: rad }, &bt);
+                            let white = self.brush(Color::WHITE)?;
+                            self.rt.DrawText(&t, &fb, &rf(cr), &white, D2D1_DRAW_TEXT_OPTIONS_NONE, DWRITE_MEASURING_MODE_NATURAL);
+                        } else {
+                            self.rt.DrawText(&t, &f, &rf(cr), if inside { &bc } else { &bd }, D2D1_DRAW_TEXT_OPTIONS_NONE, DWRITE_MEASURING_MODE_NATURAL);
+                        }
+                    }
+                }
+                // Drawn straight into the window bitmap by viz_overlay(), never by Direct2D.
+                Item::Visualizer { .. } => {}
                 Item::Graph { r, value, line, fill, thickness, flip } => {
                     let hist = match self.history.get(&i) { Some(h) if h.len() >= 2 => h.clone(), _ => return Ok(()) };
                     let (min, max) = if value.autoscale {
@@ -565,14 +630,173 @@ impl Skin {
         self.bounds = bounds.clone();
         self.full = false;
         if dirty.is_empty() { return Ok(()); }
+        self.paint(&items, &dirty, &bounds, g)
+    }
 
+    /// Visualizer frames (~25 a second while sound plays). No Direct2D at all: the area under the bars is
+    /// copied from the off-screen bitmap (which never contains the bars) and the bars are filled in directly.
+    fn render_viz(&mut self, g: &Vars) -> Result<()> {
+        let items = self.items.clone();
+        if self.sigs.len() != items.len() { return self.render(g); }
+        let mut union: Option<RECT> = None;
+        for (i, it) in items.iter().enumerate() {
+            if !matches!(it, Item::Visualizer { .. }) { continue; }
+            let (sig, b) = self.signature(i, it, g)?;
+            if sig == self.sigs[i] { continue; }
+            self.sigs[i] = sig;
+            self.bounds[i] = b;
+            let px = self.px_rect(b);
+            self.restore_px(px)?;
+            union = Some(match union { None => px, Some(u) => RECT { left: u.left.min(px.left), top: u.top.min(px.top), right: u.right.max(px.right), bottom: u.bottom.max(px.bottom) } });
+        }
+        let Some(u) = union else { return Ok(()) };
+        let t1 = std::time::Instant::now();
+        self.viz_overlay(u);
+        let t2 = std::time::Instant::now();
+        self.present(u);
+        let t3 = std::time::Instant::now();
+        static PROF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        if *PROF.get_or_init(|| std::env::var_os("WISP_PROFILE").is_some()) {
+            self.seg[1] += (t2 - t1).as_secs_f64() * 1000.0;
+            self.seg[2] += (t3 - t2).as_secs_f64() * 1000.0;
+            self.prof.0 += 1;
+            if self.prof.0 >= 100 {
+                crate::log(&format!("viz {}: bars {:.3} ms, present {:.3} ms per frame ({}x{} px)", self.name, self.seg[1] / 100.0, self.seg[2] / 100.0, u.right - u.left, u.bottom - u.top));
+                self.prof.0 = 0; self.seg = [0.0; 3];
+            }
+        }
+        Ok(())
+    }
+
+    fn px_rect(&self, r: R) -> RECT {
+        let s = self.scale;
+        RECT {
+            left: ((r.x * s).floor() as i32).clamp(0, self.wpx), top: ((r.y * s).floor() as i32).clamp(0, self.hpx),
+            right: (((r.x + r.w) * s).ceil() as i32).clamp(0, self.wpx), bottom: (((r.y + r.h) * s).ceil() as i32).clamp(0, self.hpx),
+        }
+    }
+
+    /// Copy pixels from the off-screen bitmap to the window bitmap.
+    fn restore_px(&self, px: RECT) -> Result<()> {
+        if px.right <= px.left || px.bottom <= px.top { return Ok(()); }
+        unsafe {
+            let wr = WICRect { X: px.left, Y: px.top, Width: px.right - px.left, Height: px.bottom - px.top };
+            let lock = self.wbmp.Lock(&wr, WICBitmapLockRead.0 as u32)?;
+            let stride = lock.GetStride()? as usize;
+            let (mut size, mut p) = (0u32, std::ptr::null_mut());
+            lock.GetDataPointer(&mut size, &mut p)?;
+            let row_bytes = (px.right - px.left) as usize * 4;
+            for row in 0..(px.bottom - px.top) as usize {
+                std::ptr::copy_nonoverlapping(p.add(row * stride), self.bits.add(((px.top as usize + row) * self.wpx as usize + px.left as usize) * 4), row_bytes);
+            }
+        }
+        Ok(())
+    }
+
+    /// Fill the visualizer bars (anti-aliased, rounded ends) into the window bitmap, within `clip`.
+    fn viz_overlay(&self, clip: RECT) {
+        let s = self.scale;
+        for it in self.items.iter() {
+            let Item::Visualizer { r, bars, color, gap, radius, mirror } = it else { continue };
+            let v = crate::live::viz_bars(*bars);
+            let n = v.len().max(1) as f32;
+            let bw = ((r.w - gap * (n - 1.0)) / n).max(1.0);
+            let (ca, cr, cg, cb) = (color.a, color.r * color.a, color.g * color.a, color.b * color.a);
+            for (k, x) in v.iter().enumerate() {
+                let hgt = (x * r.h).max(if *mirror { 2.0 } else { 1.5 });
+                let bx = r.x + k as f32 * (bw + gap);
+                let by = if *mirror { r.y + (r.h - hgt) / 2.0 } else { r.y + r.h - hgt };
+                // Bar in device pixels.
+                let (x0, y0, x1, y1) = (bx * s, by * s, (bx + bw) * s, (by + hgt) * s);
+                let rad = (radius.min(bw / 2.0).min(hgt / 2.0) * s).max(0.0);
+                let (px0, py0) = ((x0.floor() as i32).max(clip.left), (y0.floor() as i32).max(clip.top));
+                let (px1, py1) = ((x1.ceil() as i32).min(clip.right), (y1.ceil() as i32).min(clip.bottom));
+                // Pixels fully inside the bar take an integer fast path; only edges and corners need maths.
+                let (ix0, ix1) = (x0.ceil() as i32, x1.floor() as i32);
+                let (sb, sg, sr, sa) = ((cb * 255.0).round() as u32, (cg * 255.0).round() as u32, (cr * 255.0).round() as u32, (ca * 255.0).round() as u32);
+                let inv = 255 - sa;
+                for py in py0..py1 {
+                    let fy = py as f32 + 0.5;
+                    let cov_y = (fy.min(y1) - fy.max(y0) + 0.5).clamp(0.0, 1.0).min((y1 - py as f32).clamp(0.0, 1.0)).min((py as f32 + 1.0 - y0).clamp(0.0, 1.0));
+                    let corner_row = rad > 0.5 && (fy < y0 + rad || fy > y1 - rad);
+                    if cov_y >= 1.0 && !corner_row {
+                        let (a, z) = (ix0.max(px0), ix1.min(px1));
+                        for px in a..z {
+                            unsafe {
+                                let p = self.bits.add((py as usize * self.wpx as usize + px as usize) * 4);
+                                if inv == 0 {
+                                    *(p as *mut u32) = sb | (sg << 8) | (sr << 16) | (sa << 24);
+                                } else {
+                                    *p = (sb + (*p as u32 * inv + 127) / 255) as u8;
+                                    *p.add(1) = (sg + (*p.add(1) as u32 * inv + 127) / 255) as u8;
+                                    *p.add(2) = (sr + (*p.add(2) as u32 * inv + 127) / 255) as u8;
+                                    *p.add(3) = (sa + (*p.add(3) as u32 * inv + 127) / 255) as u8;
+                                }
+                            }
+                        }
+                        // Fall through for the (at most two) partial edge columns.
+                        for px in (px0..px1).filter(|&x| x < a || x >= z) { self.blend_px(px, py, x0, x1, cov_y, rad, y0, y1, (cb, cg, cr, ca)); }
+                        continue;
+                    }
+                    for px in px0..px1 { self.blend_px(px, py, x0, x1, cov_y, rad, y0, y1, (cb, cg, cr, ca)); }
+                }
+            }
+        }
+    }
+
+    /// One anti-aliased pixel of a rounded bar (premultiplied colour).
+    #[allow(clippy::too_many_arguments)]
+    fn blend_px(&self, px: i32, py: i32, x0: f32, x1: f32, cov_y: f32, rad: f32, y0: f32, y1: f32, c: (f32, f32, f32, f32)) {
+        let (cb, cg, cr, ca) = c;
+        let (fx, fy) = (px as f32 + 0.5, py as f32 + 0.5);
+        let mut cov = cov_y.min((x1 - px as f32).clamp(0.0, 1.0)).min((px as f32 + 1.0 - x0).clamp(0.0, 1.0));
+        if rad > 0.5 {
+            // Rounded corners: distance from the nearest corner centre.
+            let cx = if fx < x0 + rad { Some(x0 + rad) } else if fx > x1 - rad { Some(x1 - rad) } else { None };
+            let cy = if fy < y0 + rad { Some(y0 + rad) } else if fy > y1 - rad { Some(y1 - rad) } else { None };
+            if let (Some(cx), Some(cy)) = (cx, cy) {
+                let d = ((fx - cx).powi(2) + (fy - cy).powi(2)).sqrt();
+                cov = cov.min((rad - d + 0.5).clamp(0.0, 1.0));
+            }
+        }
+        if cov <= 0.0 { return; }
+        unsafe {
+            let p = self.bits.add((py as usize * self.wpx as usize + px as usize) * 4);
+            let a = ca * cov;
+            let inv = 1.0 - a;
+            // Premultiplied BGRA "source over".
+            *p = ((cb * cov) * 255.0 + *p as f32 * inv).round().min(255.0) as u8;
+            *p.add(1) = ((cg * cov) * 255.0 + *p.add(1) as f32 * inv).round().min(255.0) as u8;
+            *p.add(2) = ((cr * cov) * 255.0 + *p.add(2) as f32 * inv).round().min(255.0) as u8;
+            *p.add(3) = (a * 255.0 + *p.add(3) as f32 * inv).round().min(255.0) as u8;
+        }
+    }
+
+    /// Hand the changed pixels to Windows.
+    fn present(&self, dirty: RECT) {
+        unsafe {
+            let size = SIZE { cx: self.wpx, cy: self.hpx };
+            let src = POINT { x: 0, y: 0 };
+            let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
+            let info = UPDATELAYEREDWINDOWINFO {
+                cbSize: size_of::<UPDATELAYEREDWINDOWINFO>() as u32,
+                hdcDst: HDC::default(), pptDst: std::ptr::null(), psize: &size, hdcSrc: self.mem_dc, pptSrc: &src,
+                crKey: COLORREF(0), pblend: &blend, dwFlags: ULW_ALPHA, prcDirty: &dirty,
+            };
+            let _ = UpdateLayeredWindowIndirect(self.hwnd, &info);
+        }
+    }
+
+    /// Clear and redraw the dirty areas, copy them to the window bitmap, and tell Windows which pixels changed.
+    fn paint(&mut self, items: &Rc<Vec<Item>>, dirty: &[R], bounds: &[R], g: &Vars) -> Result<()> {
+        let (ww, wh) = (self.wpx as f32 / self.scale, self.hpx as f32 / self.scale);
         let area: f32 = dirty.iter().map(|d| d.w * d.h).sum();
         self.seg[0] += (area / (ww * wh)).min(1.0) as f64;
         unsafe {
             self.rt.BeginDraw();
             let s = self.scale;
             let mut px_rects = Vec::new();
-            for d in &dirty {
+            for d in dirty {
                 // Snap to whole device pixels so neighbouring pixels are never half-cleared.
                 let (x0, y0) = ((d.x * s).floor() / s, (d.y * s).floor() / s);
                 let (x1, y1) = (((d.x + d.w) * s).ceil() / s, ((d.y + d.h) * s).ceil() / s);
@@ -588,10 +812,12 @@ impl Skin {
             self.rt.EndDraw(None, None)?;
 
             // Copy just the repainted pixels into the window's bitmap.
+            let mut union = RECT { left: self.wpx, top: self.hpx, right: 0, bottom: 0 };
             for (x0, y0, x1, y1) in px_rects {
                 let (x0, y0) = (x0.clamp(0, self.wpx), y0.clamp(0, self.hpx));
                 let (x1, y1) = (x1.clamp(0, self.wpx), y1.clamp(0, self.hpx));
                 if x1 <= x0 || y1 <= y0 { continue; }
+                union = RECT { left: union.left.min(x0), top: union.top.min(y0), right: union.right.max(x1), bottom: union.bottom.max(y1) };
                 let wr = WICRect { X: x0, Y: y0, Width: x1 - x0, Height: y1 - y0 };
                 let lock = self.wbmp.Lock(&wr, WICBitmapLockRead.0 as u32)?;
                 let stride = lock.GetStride()? as usize;
@@ -608,7 +834,10 @@ impl Skin {
             let size = SIZE { cx: self.wpx, cy: self.hpx };
             let src = POINT { x: 0, y: 0 };
             let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
-            UpdateLayeredWindow(self.hwnd, None, None, Some(&size), Some(self.mem_dc), Some(&src), COLORREF(0), Some(&blend), ULW_ALPHA)?;
+            if union.right <= union.left { return Ok(()); }
+            let _ = (size, src, blend);
+            if self.has_viz { self.viz_overlay(union); }
+            self.present(union);
         }
         Ok(())
     }
@@ -632,6 +861,11 @@ impl Skin {
         if changed {
             if let Err(e) = self.render(g) { crate::log(&format!("{}: render failed: {e}", self.name)); }
         }
+    }
+
+    /// ~30 fps repaint of just the visualizer bars while sound is playing.
+    pub fn tick_viz(&mut self, g: &Vars) {
+        if self.has_viz { let _ = self.render_viz(g); }
     }
 
     /// Force a full redraw (e.g. when shown again).

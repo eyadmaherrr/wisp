@@ -1,0 +1,38 @@
+# Seconds ring - from the Wisp widget library
+[skin]
+name = "Seconds"
+width = 140
+height = 140
+
+[[widget]]
+type = "ring"
+x = 10
+y = 10
+size = 120
+value = "sec"
+max = 60
+thickness = 5
+color = "#A68CFF"
+track = "#FFFFFF18"
+
+[[widget]]
+type = "text"
+x = 10
+y = 34
+w = 120
+h = 50
+text = "{time}"
+size = 28
+weight = "semibold"
+align = "center"
+valign = "middle"
+
+[[widget]]
+type = "text"
+x = 10
+y = 80
+w = 120
+text = "{date}"
+size = 12
+color = "#FFFFFF99"
+align = "center"

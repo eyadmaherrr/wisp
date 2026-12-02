@@ -1,0 +1,78 @@
+# Weather + tomorrow - from the Wisp widget library
+[skin]
+name = "Forecast"
+width = 300
+height = 120
+radius = 16
+background = "#121420D1"
+
+[[widget]]
+type = "text"
+x = 16
+y = 12
+text = "{place}"
+size = 12
+color = "#FFFFFF90"
+
+[[widget]]
+type = "text"
+x = 16
+y = 32
+text = "{weather_icon} {temp}"
+size = 30
+weight = "semibold"
+
+[[widget]]
+type = "text"
+x = 16
+y = 76
+w = 150
+text = "{weather} · {rain} rain"
+size = 11
+color = "#FFFFFFB0"
+
+[[widget]]
+type = "text"
+x = 16
+y = 94
+w = 150
+text = "H {high}  L {low} · {wind}"
+size = 11
+color = "#FFFFFF80"
+
+[[widget]]
+type = "rect"
+x = 180
+y = 14
+w = 1
+h = 92
+color = "#FFFFFF18"
+
+[[widget]]
+type = "text"
+x = 196
+y = 12
+w = 90
+text = "{day2}"
+size = 12
+color = "#FFFFFF90"
+align = "center"
+
+[[widget]]
+type = "text"
+x = 196
+y = 32
+w = 90
+text = "{weather_icon2}"
+size = 30
+align = "center"
+
+[[widget]]
+type = "text"
+x = 196
+y = 80
+w = 90
+text = "{high2} / {low2}"
+size = 13
+weight = "semibold"
+align = "center"

@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 
+mod live;
 mod model;
 mod render;
 mod rm;
@@ -22,6 +23,7 @@ use windows::Win32::Graphics::DirectWrite::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::Graphics::Imaging::{CLSID_WICImagingFactory, IWICImagingFactory};
 use windows::Win32::Storage::FileSystem::*;
+use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::RemoteDesktop::{WTSRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION};
@@ -34,6 +36,9 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 const TIMER_TICK: usize = 1;
 const TIMER_RELOAD: usize = 2;
+/// ~25 fps repaint of visualizer bars, only while sound is playing.
+const TIMER_VIZ: usize = 3;
+const VIZ_MS: u32 = 40;
 const CMD_RELOAD: usize = 1;
 const CMD_FOLDER: usize = 2;
 const CMD_QUIT: usize = 3;
@@ -42,6 +47,11 @@ const CMD_AUTOSTART: usize = 5;
 const CMD_SHOW: usize = 6;
 const CMD_RM_FOLDER: usize = 7;
 const CMD_LOG: usize = 8;
+const CMD_HUB: usize = 9;
+/// Wisp Hub asks for status: returns widget count | hidden << 16 | paused << 17.
+const WM_STATUS: u32 = WM_APP + 3;
+/// WM_COPYDATA codes sent by Wisp Hub.
+const COPY_RESET_POSITION: usize = 1;
 const CMD_RM_BASE: usize = 1000;
 const WM_RECHECK: u32 = WM_APP + 2;
 const SLOW_MS: u32 = 10_000;
@@ -52,7 +62,7 @@ static ICON: AtomicIsize = AtomicIsize::new(0);
 static HIDDEN: AtomicBool = AtomicBool::new(false);
 static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
 
-fn core_hwnd() -> HWND { HWND(CORE.load(Ordering::Relaxed) as *mut _) }
+pub fn core_hwnd() -> HWND { HWND(CORE.load(Ordering::Relaxed) as *mut _) }
 fn app_icon() -> HICON { HICON(ICON.load(Ordering::Relaxed) as *mut _) }
 thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
@@ -78,6 +88,12 @@ fn load_positions() -> BTreeMap<String, Pos> {
     std::fs::read_to_string(wisp_dir().join("positions.toml"))
         .ok().and_then(|s| toml::from_str(&s).ok()).unwrap_or_default()
 }
+fn remove_position(name: &str) {
+    let mut all = load_positions();
+    if all.remove(name).is_some() {
+        if let Ok(s) = toml::to_string(&all) { let _ = std::fs::write(wisp_dir().join("positions.toml"), s); }
+    }
+}
 fn save_position(name: &str, p: Pos) {
     let mut all = load_positions();
     all.insert(name.to_string(), p);
@@ -89,7 +105,47 @@ fn save_position(name: &str, p: Pos) {
 #[derive(Serialize, Deserialize, Default)]
 struct Config {
     #[serde(default)]
+    wisp: WispConfig,
+    #[serde(default)]
     rainmeter: RmConfig,
+    #[serde(default, skip_serializing_if = "WeatherConfig::is_empty")]
+    weather: WeatherConfig,
+}
+/// Where the weather is for. Set from Wisp Hub > Settings.
+#[derive(Serialize, Deserialize, Default)]
+struct WeatherConfig {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    latitude: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    longitude: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    place: Option<String>,
+    /// "c" or "f"
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    units: Option<String>,
+}
+impl WeatherConfig {
+    fn is_empty(&self) -> bool { self.latitude.is_none() && self.longitude.is_none() && self.place.is_none() && self.units.is_none() }
+    fn live(&self) -> Option<live::WeatherCfg> {
+        Some(live::WeatherCfg {
+            lat: self.latitude?, lon: self.longitude?,
+            place: self.place.clone().unwrap_or_default(),
+            fahrenheit: self.units.as_deref().is_some_and(|u| u.eq_ignore_ascii_case("f")),
+        })
+    }
+}
+#[derive(Serialize, Deserialize)]
+struct WispConfig {
+    /// Wisp skin files (in the skins folder) that are switched off, e.g. "rings.toml".
+    #[serde(default)]
+    disabled: Vec<String>,
+    /// Pause widgets hidden behind fullscreen windows.
+    #[serde(default = "yes")]
+    pause_fullscreen: bool,
+}
+fn yes() -> bool { true }
+impl Default for WispConfig {
+    fn default() -> Self { Self { disabled: Vec::new(), pause_fullscreen: true } }
 }
 #[derive(Serialize, Deserialize, Default)]
 struct RmConfig {
@@ -126,9 +182,14 @@ fn ensure_default_skins() {
     }
 }
 
-fn read_wisp_skins(dir: &Path) -> Vec<Def> {
+fn read_wisp_skins(dir: &Path, disabled: &[String]) -> Vec<Def> {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten()
-        .map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "toml")).collect();
+        .map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "toml"))
+        .filter(|p| {
+            let n = p.file_name().unwrap_or_default().to_string_lossy().to_string();
+            !disabled.iter().any(|d| d.eq_ignore_ascii_case(&n))
+        })
+        .collect();
     files.sort();
     let mut out = Vec::new();
     for p in files {
@@ -154,7 +215,8 @@ fn class_of(h: HWND) -> String {
 
 /// The monitor covered edge-to-edge by the foreground window (a fullscreen app, game or video), if any.
 /// Also reports whether Windows considers it a fullscreen/presentation session (then even "top" widgets hide).
-fn covered_monitor() -> (Option<isize>, bool) {
+fn covered_monitor(enabled: bool) -> (Option<isize>, bool) {
+    if !enabled { return (None, false); }
     // WISP_NOPAUSE=1 keeps every widget live (for benchmarking and screenshots).
     static NOPAUSE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if *NOPAUSE.get_or_init(|| std::env::var_os("WISP_NOPAUSE").is_some_and(|v| v == "1")) { return (None, false); }
@@ -199,6 +261,9 @@ struct State {
     covered: Option<isize>,
     game: bool,
     locked: bool,
+    pause_fullscreen: bool,
+    /// The latest sample, reused by the visualizer's fast frames.
+    last: stats::Vars,
 }
 
 impl State {
@@ -210,7 +275,8 @@ impl State {
         let layout = rm::rainmeter_layout();
         self.rm_root = rm::skins_root(cfg.rainmeter.path.as_deref(), layout.as_ref());
 
-        let mut defs = read_wisp_skins(&skins_dir());
+        self.pause_fullscreen = cfg.wisp.pause_fullscreen;
+        let mut defs = read_wisp_skins(&skins_dir(), &cfg.wisp.disabled);
 
         // One shared sample for loading; extended only if a skin needs more sources.
         let mut needs = Needs::default();
@@ -250,7 +316,12 @@ impl State {
         } else if !cfg.rainmeter.skins.is_empty() {
             log("Rainmeter skins are enabled in wisp.toml, but no Rainmeter Skins folder was found");
         }
+        // Background sources start only if something uses them.
+        live::weather_configure(cfg.weather.live(), needs.weather);
+        if needs.media { live::media_ensure(); }
+        if needs.weather || needs.media || needs.volume { vars = self.sampler.sample(&needs); }
         self.needs = needs;
+        self.last = vars.clone();
 
         // Skins with no saved or Rainmeter position are stacked in columns so they don't overlap.
         let sc = self.shared.scale;
@@ -278,6 +349,7 @@ impl State {
         }
         self.recheck();
         self.arm_timer();
+        self.update_viz();
         let n = self.skins.len();
         tray::set_tip(self.core, app_icon(), &format!("Wisp · {n} widget{}", if n == 1 { "" } else { "s" }));
         unsafe { let _ = windows::Win32::System::ProcessStatus::EmptyWorkingSet(GetCurrentProcess()); }
@@ -295,6 +367,22 @@ impl State {
         }
     }
 
+    /// Capture system audio only while a visualizer is loaded and can be seen.
+    fn update_viz(&self) {
+        let wanted = self.needs.visualizer && !HIDDEN.load(Ordering::Relaxed) && !self.locked;
+        live::viz_ensure(wanted);
+        if !wanted { unsafe { let _ = KillTimer(Some(self.core), TIMER_VIZ); } }
+    }
+
+    fn viz_frame(&mut self) {
+        if !live::VIZ_ACTIVE.load(Ordering::Relaxed) || HIDDEN.load(Ordering::Relaxed) || self.locked {
+            // Silence: one last frame to settle the bars, then stop the fast timer.
+            unsafe { let _ = KillTimer(Some(self.core), TIMER_VIZ); }
+        }
+        let paused: Vec<bool> = self.skins.iter().map(|s| self.skin_paused(s)).collect();
+        for (s, p) in self.skins.iter_mut().zip(paused) { if !p { s.tick_viz(&self.last); } }
+    }
+
     fn skin_paused(&self, s: &Skin) -> bool {
         match self.covered {
             Some(m) => on_monitor(s.hwnd, m) && (!s.topmost || self.game),
@@ -304,7 +392,7 @@ impl State {
 
     /// Re-evaluate fullscreen state (foreground changed, or periodic check).
     fn recheck(&mut self) {
-        let (covered, game) = covered_monitor();
+        let (covered, game) = covered_monitor(self.pause_fullscreen);
         if covered == self.covered && game == self.game { return; }
         let was: Vec<bool> = self.skins.iter().map(|s| self.skin_paused(s)).collect();
         self.covered = covered;
@@ -335,6 +423,7 @@ impl State {
         }
         self.recheck();
         self.arm_timer();
+        self.update_viz();
     }
 
     fn set_locked(&mut self, locked: bool) {
@@ -344,6 +433,7 @@ impl State {
             for s in &mut self.skins { s.refresh(&v); }
         }
         self.arm_timer();
+        self.update_viz();
     }
 
     fn tick(&mut self) {
@@ -353,6 +443,7 @@ impl State {
         if !active.iter().any(|a| *a) { return; } // everything is behind a fullscreen app: sample nothing
         let v = self.sampler.sample(&self.needs);
         for (s, a) in self.skins.iter_mut().zip(active) { if a { s.tick(&v); } }
+        self.last = v;
     }
 }
 
@@ -370,6 +461,9 @@ fn show_menu(owner: HWND) {
         let Ok(menu) = CreatePopupMenu() else { return };
         let hidden = HIDDEN.load(Ordering::Relaxed);
         let auto = tray::autostart_enabled();
+        let _ = AppendMenuW(menu, MF_STRING, CMD_HUB, w!("Open Wisp Hub"));
+        let _ = SetMenuDefaultItem(menu, CMD_HUB as u32, 0);
+        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         let _ = AppendMenuW(menu, MF_STRING, CMD_TOGGLE, if hidden { w!("Show widgets") } else { w!("Hide widgets") });
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
 
@@ -444,6 +538,17 @@ fn toggle_rm_skin(rel: &str) {
     save_config(&cfg);
 }
 
+/// Wisp Hub lives next to wisp.exe (installed or in dist\).
+fn open_hub() {
+    let hub = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("WispHub.exe")));
+    match hub {
+        Some(h) if h.exists() => open_path(&h),
+        _ => unsafe {
+            let _ = MessageBoxW(None, w!("Wisp Hub isn't next to wisp.exe. Install Wisp with WispSetup.exe to get it."), w!("Wisp"), MB_OK | MB_ICONINFORMATION);
+        },
+    }
+}
+
 fn open_path(p: &Path) {
     unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(p.as_os_str()), None, None, SW_SHOWNORMAL); }
 }
@@ -455,10 +560,48 @@ unsafe extern "system" fn core_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         WM_TIMER => {
             let id = wp.0;
             if id == TIMER_RELOAD { unsafe { let _ = KillTimer(Some(hwnd), TIMER_RELOAD); } }
-            with_state(|st| if id == TIMER_TICK { st.tick(); } else if id == TIMER_RELOAD { st.reload(); });
+            with_state(|st| match id {
+                TIMER_TICK => st.tick(),
+                TIMER_RELOAD => st.reload(),
+                TIMER_VIZ => st.viz_frame(),
+                _ => {}
+            });
             LRESULT(0)
         }
         WM_RECHECK => { with_state(|st| st.recheck()); LRESULT(0) }
+        live::WM_VIZ_ACTIVE => {
+            if !HIDDEN.load(Ordering::Relaxed) { unsafe { SetTimer(Some(hwnd), TIMER_VIZ, VIZ_MS, None); } }
+            LRESULT(0)
+        }
+        WM_STATUS => {
+            let mut v = 0isize;
+            STATE.with(|s| if let Ok(b) = s.try_borrow() {
+                if let Some(st) = b.as_ref() {
+                    v = (st.skins.len() as isize & 0xFFFF)
+                        | ((HIDDEN.load(Ordering::Relaxed) as isize) << 16)
+                        | (((st.covered.is_some() || st.locked) as isize) << 17);
+                }
+            });
+            LRESULT(v)
+        }
+        WM_COPYDATA => {
+            let cds = lp.0 as *const COPYDATASTRUCT;
+            if cds.is_null() { return LRESULT(0); }
+            let (code, data) = unsafe {
+                let c = &*cds;
+                let n = c.cbData as usize / 2;
+                let text = if c.lpData.is_null() || n == 0 { String::new() } else {
+                    String::from_utf16_lossy(std::slice::from_raw_parts(c.lpData as *const u16, n))
+                };
+                (c.dwData, text.trim_end_matches('\0').to_string())
+            };
+            if code == COPY_RESET_POSITION {
+                remove_position(&data);
+                unsafe { SetTimer(Some(hwnd), TIMER_RELOAD, 10, None); }
+                return LRESULT(1);
+            }
+            LRESULT(0)
+        }
         WM_WTSSESSION_CHANGE => {
             // 7 = locked, 8 = unlocked: no sampling or drawing while nobody can see the desktop.
             match wp.0 { 7 => with_state(|st| st.set_locked(true)), 8 => with_state(|st| st.set_locked(false)), _ => {} }
@@ -466,7 +609,7 @@ unsafe extern "system" fn core_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         }
         tray::WM_TRAY => {
             match lp.0 as u32 {
-                WM_LBUTTONUP => with_state(|st| st.set_hidden(!HIDDEN.load(Ordering::Relaxed))),
+                WM_LBUTTONUP => open_hub(),
                 WM_RBUTTONUP | WM_CONTEXTMENU => show_menu(hwnd),
                 _ => {}
             }
@@ -483,6 +626,7 @@ unsafe extern "system" fn core_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                     if let Some(r) = rm::skins_root(cfg.rainmeter.path.as_deref(), rm::rainmeter_layout().as_ref()) { open_path(&r); }
                 }
                 CMD_TOGGLE => with_state(|st| st.set_hidden(!HIDDEN.load(Ordering::Relaxed))),
+                CMD_HUB => open_hub(),
                 CMD_SHOW => with_state(|st| st.set_hidden(false)),
                 CMD_AUTOSTART => {
                     if let Err(e) = tray::set_autostart(!tray::autostart_enabled()) { log(&format!("Start with Windows: {e}")); }
@@ -635,7 +779,7 @@ fn main() -> Result<()> {
         let scale = GetDpiForSystem() as f32 / 96.0;
         let mut st = State {
             shared: Shared { d2d, dw, wic, scale }, skins: Vec::new(), sampler: stats::Sampler::new(), core,
-            needs: Needs::default(), rm_root: None, covered: None, game: false, locked: false,
+            needs: Needs::default(), rm_root: None, covered: None, game: false, locked: false, pause_fullscreen: true, last: stats::Vars::default(),
         };
         st.reload();
         let rm_root = st.rm_root.clone();

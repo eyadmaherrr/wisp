@@ -196,6 +196,18 @@ fn build_measure(ini: &Ini, sec: &Section, warn: &mut Vec<String>) -> Option<Mea
                 other => { warn.push(format!("[{name}] PowerPlugin PowerState={other} not supported")); Kind::Unsupported }
             },
             "usagemonitor" if o("Alias").is_none_or(|a| a.eq_ignore_ascii_case("cpu")) => Kind::Cpu,
+            // Any PlayerName works: Wisp reads whatever Windows' media controls show (Spotify, browsers, players...).
+            "nowplaying" => match o("PlayerType").unwrap_or_default().to_ascii_lowercase().as_str() {
+                "title" => Kind::NowPlaying(0),
+                "artist" => Kind::NowPlaying(1),
+                "album" => Kind::NowPlaying(2),
+                "state" | "status" => Kind::NowPlaying(3),
+                "progress" => Kind::NowPlaying(4),
+                "position" => Kind::NowPlaying(5),
+                "duration" => Kind::NowPlaying(6),
+                "volume" => Kind::NowPlaying(7),
+                other => { warn.push(format!("[{name}] NowPlaying PlayerType={other} is not supported")); Kind::Unsupported }
+            },
             "recyclemanager" => Kind::Recycle { size: o("RecycleType").is_some_and(|t| t.eq_ignore_ascii_case("size")) },
             "sysinfo" => match o("SysInfoType").unwrap_or_default().to_ascii_uppercase().as_str() {
                 "COMPUTER_NAME" => Kind::Fixed(std::env::var("COMPUTERNAME").unwrap_or_default()),
@@ -327,6 +339,7 @@ pub fn load(rel: &str, ctx: &LoadCtx) -> Result<(Def, Vec<String>), String> {
             Kind::NetIn { .. } | Kind::NetOut { .. } | Kind::NetTotal { .. } => needs.net = true,
             Kind::Battery(_) => needs.battery = true,
             Kind::Recycle { .. } => needs.recycle = true,
+            Kind::NowPlaying(k) => { needs.media = true; if *k == 7 { needs.volume = true; } }
             Kind::Disk { drive, .. } => if !needs.drives.contains(drive) { needs.drives.push(drive.clone()) },
             _ => {}
         }
