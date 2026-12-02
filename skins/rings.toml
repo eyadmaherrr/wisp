@@ -1,0 +1,78 @@
+# Wisp skin: rings + CPU history graph
+[skin]
+name = "Rings"
+x = 360
+y = 80
+width = 260
+height = 190
+radius = 16
+background = "#121420D1"
+
+[[widget]]
+type = "ring"
+x = 35
+y = 14
+size = 80
+value = "cpu"
+thickness = 8
+color = "#66BFFF"
+[[widget]]
+type = "text"
+x = 35
+y = 14
+w = 80
+h = 80
+text = "{cpu}%"
+size = 16
+weight = "semibold"
+align = "center"
+valign = "middle"
+
+[[widget]]
+type = "ring"
+x = 145
+y = 14
+size = 80
+value = "ram"
+thickness = 8
+color = "#A68CFF"
+[[widget]]
+type = "text"
+x = 145
+y = 14
+w = 80
+h = 80
+text = "{ram}%"
+size = 16
+weight = "semibold"
+align = "center"
+valign = "middle"
+
+[[widget]]
+type = "text"
+x = 18
+y = 102
+w = 112
+text = "CPU history"
+size = 11
+color = "#FFFFFF99"
+[[widget]]
+type = "text"
+x = 130
+y = 102
+w = 112
+text = "{date}"
+size = 11
+color = "#FFFFFF99"
+align = "right"
+
+[[widget]]
+type = "graph"
+x = 18
+y = 124
+w = 224
+h = 50
+value = "cpu"
+color = "#66BFFF"
+fill = "#66BFFF30"
+thickness = 1.5
